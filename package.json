@@ -2,7 +2,21 @@
 	"name": "linsql",
 	"version": "0.1.15-0",
 	"description": "TypeScript wrapper for common node-mysql operations with a chainable API",
-	"main": "index.js",
+	"main": "dist/index.js",
+	"module": "dist/index.mjs",
+	"types": "dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.mjs",
+			"require": "./dist/index.js",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"sideEffects": false,
 	"scripts": {
 		"dev": "cross-env NODE_ENV=development rollup -c rollup.config.mjs -w",
 		"nodemon:watch": "cross-env nodemon --watch './' -e ts --exec 'ts-node' ./app.ts",
@@ -10,14 +24,14 @@
 		"test:watch": "jest  --watchAll",
 		"build:tsc": "tsc",
 		"build:types": "tsc --emitDeclarationOnly",
-		"build": "npm run build:types && cross-env NODE_ENV=production rollup -c rollup.config.mjs",
+		"clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+		"build": "npm run clean && npm run build:types && cross-env NODE_ENV=production rollup -c rollup.config.mjs",
 		"publish": "node bin/publish --registry=https://registry.npmjs.org/"
 	},
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/xiaoqiujun/linsql.git"
 	},
-	"types": "./***.d.ts",
 	"keywords": [
 		"mysql",
 		"ts",
@@ -29,6 +43,9 @@
 	],
 	"author": "xiaoqiujun",
 	"license": "MIT",
+	"engines": {
+		"node": ">=18"
+	},
 	"bugs": {
 		"url": "https://github.com/xiaoqiujun/linsql/issues"
 	},
@@ -53,7 +70,6 @@
 		"nodemon": "^3.1.14",
 		"ora": "^5.4.1",
 		"rollup": "^4.69.2",
-		"rollup-plugin-copy": "^3.5.0",
 		"shelljs": "^0.10.0",
 		"ts-jest": "^29.4.15",
 		"ts-node": "^10.9.2",

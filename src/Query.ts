@@ -259,11 +259,11 @@ export default class Query extends Builder {
 	/**
 	 * @returns 返回多条结果的查询
 	 */
-	public async select<T extends object[]>(): Promise<T> {
+	public async select<T = any>(): Promise<T[]> {
 		this.collection.select = true;
 		try {
 			const query: ParseCondition = this.buildQuery(this.collection);
-			return await this.connection.query<T>(query.sql, query.values);
+			return await this.connection.query<T[]>(query.sql, query.values);
 		} finally {
 			this.clear();
 		}
@@ -472,7 +472,14 @@ export default class Query extends Builder {
 	 * @param condition 条件
 	 * ('id', 1) 等价于 id = 1
 	 */
-	public whereOr(fields: Field, condition: string | number): Query;
+	public whereOr(fields: Field): Query;
+	/**
+	 *
+	 * @param fields 查询的字段
+	 * @param condition 条件
+	 * ('id', 1) 等价于 id = 1
+	 */
+	public whereOr(fields: Field, condition: string | string[] | number | number[]): Query;
 	/**
 	 *
 	 * @param fields 查询的字段
@@ -480,7 +487,7 @@ export default class Query extends Builder {
 	 * @param condition 条件
 	 * ('id', '<>' 1) 等价于 id <> 1
 	 */
-	public whereOr(fields: Field, operator: string, condition: string | number): Query;
+	public whereOr(fields: Field, operator: string, condition: string | string[] | number | number[]): Query;
 	/**
 	 *
 	 * @param fields 查询的字段
@@ -494,15 +501,15 @@ export default class Query extends Builder {
 	 */
 	public whereOr(
 		field: string | Record<string, WhereQuery>,
-		operator?: string | number | undefined,
+		operator?: string | string[] | number | number[] | undefined,
 		condition?: string | string[] | number | number[] | undefined
 	): Query {
 		if (operator === undefined && condition === undefined) {
 			this.parseWhere("OR", <Record<string, WhereQuery>>field);
 		} else if (condition === undefined && operator !== undefined) {
-			this.parseWhere("OR", <string>field, <string | number>operator);
+			this.parseWhere("OR", <string>field, operator as any);
 		} else {
-			this.parseWhere("OR", <string>field, <string>operator, <string | number>condition);
+			this.parseWhere("OR", <string>field, <string>operator, condition as any);
 		}
 		return this;
 	}
@@ -512,7 +519,14 @@ export default class Query extends Builder {
 	 * @param condition 条件
 	 * ('id', 1) 等价于 id = 1
 	 */
-	public where(fields: Field, condition: string | number): Query;
+	public where(fields: Field): Query;
+	/**
+	 *
+	 * @param fields 查询的字段
+	 * @param condition 条件
+	 * ('id', 1) 等价于 id = 1
+	 */
+	public where(fields: Field, condition: string | string[] | number | number[]): Query;
 	/**
 	 *
 	 * @param fields 查询的字段
@@ -520,7 +534,7 @@ export default class Query extends Builder {
 	 * @param condition 条件
 	 * ('id', '<>' 1) 等价于 id <> 1
 	 */
-	public where(fields: Field, operator: string, condition: string | number): Query;
+	public where(fields: Field, operator: string, condition: string | string[] | number | number[]): Query;
 	/**
 	 *
 	 * @param fields 查询的字段
@@ -534,15 +548,15 @@ export default class Query extends Builder {
 	 */
 	public where(
 		field: string | Record<string, WhereQuery>,
-		operator?: string | number | undefined,
+		operator?: string | string[] | number | number[] | undefined,
 		condition?: string | string[] | number | number[] | undefined
 	): Query {
 		if (operator === undefined && condition === undefined) {
 			this.parseWhere("AND", <Record<string, WhereQuery>>field);
 		} else if (condition === undefined && operator !== undefined) {
-			this.parseWhere("AND", <string>field, <string | number>operator);
+			this.parseWhere("AND", <string>field, operator as any);
 		} else {
-			this.parseWhere("AND", <string>field, <string>operator, <string | number>condition);
+			this.parseWhere("AND", <string>field, <string>operator, condition as any);
 		}
 		return this;
 	}

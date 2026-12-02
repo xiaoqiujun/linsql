@@ -25,15 +25,15 @@ describe('Query where', () => {
 
 	it('字符串形式保持原始 SQL', () => {
 		const db = createQuery()
-		expectSql(db.name('teacher').where('id = 1' as any), 'SELECT * FROM t_teacher WHERE id = 1')
+		expectSql(db.name('teacher').where('id = 1'), 'SELECT * FROM t_teacher WHERE id = 1')
 	})
 
 	it('in 与 not in', () => {
-		expectSql(createQuery().name('teacher').where('id', 'in', [1, 2, 3] as any), 'SELECT * FROM t_teacher WHERE `id` IN (?)', [
+		expectSql(createQuery().name('teacher').where('id', 'in', [1, 2, 3]), 'SELECT * FROM t_teacher WHERE `id` IN (?)', [
 			[1, 2, 3],
 		])
 		expectSql(
-			createQuery().name('teacher').where('id', 'not in', [1, 2] as any),
+			createQuery().name('teacher').where('id', 'not in', [1, 2]),
 			'SELECT * FROM t_teacher WHERE `id` NOT IN (?)',
 			[[1, 2]]
 		)
@@ -41,12 +41,12 @@ describe('Query where', () => {
 
 	it('between 与 not between', () => {
 		expectSql(
-			createQuery().name('teacher').where('id', 'between', [1, 4] as any),
+			createQuery().name('teacher').where('id', 'between', [1, 4]),
 			'SELECT * FROM t_teacher WHERE `id` BETWEEN ? AND ?',
 			[1, 4]
 		)
 		expectSql(
-			createQuery().name('teacher').where('id', 'not between', [1, 4] as any),
+			createQuery().name('teacher').where('id', 'not between', [1, 4]),
 			'SELECT * FROM t_teacher WHERE `id` NOT BETWEEN ? AND ?',
 			[1, 4]
 		)

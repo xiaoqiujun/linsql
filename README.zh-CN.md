@@ -37,7 +37,7 @@ prefix| 数据库的前缀 | `string` | 可选
 ## 创建连接
 ```js
 import linsql from 'linsql'
-const db = linsql.connect({
+const db = linsql.create({
 	host: 'localhost',
 	password: 'root',
 	user: 'root',
@@ -46,10 +46,12 @@ const db = linsql.connect({
 })
 ```
 
+`create()` 每次返回独立实例，拥有自己的连接池；服务关闭时调用 `db.close()` 释放连接。
+
 ## 基本的查询
 ```js
 import linsql from 'linsql'
-const db = linsql.connect({
+const db = linsql.create({
 	host: 'localhost',
 	password: 'root',
 	user: 'root',
@@ -303,7 +305,7 @@ npm run test
 		password: 'root',
 		prefix: 'sc_'
 	}
-	let db = Db.connect(config)
+	let db = linsql.create(config)
 	describe('where查询 => table:teacher,condition:id = 1', () => {
 		it('用例1:', () => {
 			let data = {
@@ -311,7 +313,7 @@ npm run test
 				values:[1]
 			} 
 			db.name('teacher').where('id',1)
-            let map = db.getEscapMap()
+            const map = db.parse()
             expect(map).toEqual(data)
 		})
 	})

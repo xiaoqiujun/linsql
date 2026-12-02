@@ -3,7 +3,6 @@ import commonjs from "@rollup/plugin-commonjs";
 import typescript from "@rollup/plugin-typescript";
 import json from "@rollup/plugin-json";
 import { babel } from "@rollup/plugin-babel";
-import copy from "rollup-plugin-copy";
 import { readFileSync } from "node:fs";
 
 // Rollup 4 的配置在 ESM 下运行，直接 import JSON 需要 import attributes，
@@ -27,14 +26,22 @@ const externalDeps = [
 
 export default {
 	input: "./src/index.ts",
-	output: {
-		// 打包出口
-		file: "./dist/index.js",
-		name: name,
-		format: "cjs",
-		exports: "named",
-		banner,
-	},
+	output: [
+		{
+			// CommonJS
+			file: "./dist/index.js",
+			name: name,
+			format: "cjs",
+			exports: "named",
+			banner,
+		},
+		{
+			// ESM
+			file: "./dist/index.mjs",
+			format: "es",
+			banner,
+		},
+	],
 	// 依赖及其子路径（如 mysql2/promise）都保持 external
 	external: (id) => externalDeps.some((dep) => id === dep || id.startsWith(`${dep}/`)),
 	plugins: [
@@ -53,13 +60,6 @@ export default {
 		babel({
 			babelHelpers: "bundled",
 			exclude: "node_modules/**",
-		}),
-		copy({
-			targets: [
-				{ src: "package.json", dest: "dist" },
-				{ src: "LICENSE", dest: "dist" },
-				{ src: "README.md", dest: "dist" },
-			],
 		}),
 	],
 };
