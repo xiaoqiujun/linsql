@@ -76,6 +76,17 @@ function compileTable(table: Table[], alias: Alias): string {
 		.join(',')
 }
 
+function compileTableNames(table: string | string[]): string {
+	const names: string[] = isArray(table) ? (table as string[]) : [table as string]
+	if (!names.length) throw new Error('table is required')
+	return names
+		.map((name) => {
+			assertIdentifier(name, 'table')
+			return name
+		})
+		.join(',')
+}
+
 function compileJoin(config: Join, alias: Alias): string {
 	return toKeys(config)
 		.map((item) => {
@@ -266,13 +277,12 @@ export function compileInsert(options: Partial<QueryCollection>, table: string |
 export function compileUpdate(options: Partial<QueryCollection>, table: string | string[]): ParseCondition {
 	const update = options.update || {}
 	const where = compileWhere(options.where, options.link)
-	if (!where.sql) return { sql: '', values: [] }
+	if (!where.sql) throw new Error('UPDATE requires a WHERE condition')
 
 	const keys = toKeys(update)
 	keys.forEach((key) => assertIdentifier(key, 'field'))
 
-	const currentTable = (isArray(table) ? table[0] : table) as string
-	assertIdentifier(currentTable, 'table')
+	const currentTable = compileTableNames(table)
 
 	const values = keys.map((key) => update[key])
 	const sql = ['UPDATE', currentTable, 'SET', keys.map((key) => `${key} = ?`).join(','), where.sql]
@@ -288,10 +298,9 @@ export function compileUpdate(options: Partial<QueryCollection>, table: string |
  */
 export function compileDelete(options: Partial<QueryCollection>, table: string | string[]): ParseCondition {
 	const where = compileWhere(options.where, options.link)
-	if (!where.sql) return { sql: '', values: [] }
+	if (!where.sql) throw new Error('DELETE requires a WHERE condition')
 
-	const currentTable = (isArray(table) ? table[0] : table) as string
-	assertIdentifier(currentTable, 'table')
+	const currentTable = compileTableNames(table)
 
 	return {
 		sql: `DELETE FROM ${currentTable} ${where.sql}`,

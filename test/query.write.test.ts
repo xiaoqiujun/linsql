@@ -57,6 +57,41 @@ describe('Query write', () => {
 		expect(db.getCollection()).toEqual({})
 	})
 
+	it('find 空结果返回 null', async () => {
+		jest.spyOn(Connection.prototype as any, 'query').mockResolvedValue([])
+		const db = createQuery()
+
+		await expect(db.name('teacher').where('id', 1).find()).resolves.toBeNull()
+	})
+
+	it('update 不带 where 直接抛错', async () => {
+		const db = createQuery()
+		await expect(db.name('teacher').update({ username: 'a' })).rejects.toThrow('WHERE')
+	})
+
+	it('delete 不带 where 直接抛错', async () => {
+		const db = createQuery()
+		await expect(db.name('teacher').delete()).rejects.toThrow('WHERE')
+	})
+
+	it('多表 update', async () => {
+		const spy = jest.spyOn(Connection.prototype as any, 'query').mockResolvedValue({ affectedRows: 1 })
+		const db = createQuery()
+
+		await db.name(['teacher', 'student']).where('id', 1).update({ username: 'a' })
+
+		expect(spy).toHaveBeenCalledWith('UPDATE t_teacher,t_student SET username = ? WHERE `id` = ?', ['a', 1])
+	})
+
+	it('多表 delete', async () => {
+		const spy = jest.spyOn(Connection.prototype as any, 'query').mockResolvedValue({ affectedRows: 1 })
+		const db = createQuery()
+
+		await db.name(['teacher', 'student']).where('id', 1).delete()
+
+		expect(spy).toHaveBeenCalledWith('DELETE FROM t_teacher,t_student WHERE `id` = ?', [1])
+	})
+
 	it('select 返回多行并清理状态', async () => {
 		jest.spyOn(Connection.prototype as any, 'query').mockResolvedValue([{ id: 1 }, { id: 2 }])
 		const db = createQuery()

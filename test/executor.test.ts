@@ -33,10 +33,11 @@ describe('Query executor', () => {
 		expect(db.transform('SELECT * FROM t WHERE id = ?', [1])).toBe('SELECT * FROM t WHERE id = 1')
 	})
 
-	it('查询失败时向调用方抛出错误', async () => {
+	it('查询失败时向调用方抛出错误并清理状态', async () => {
 		jest.spyOn(Connection.prototype as any, 'query').mockRejectedValue(new Error('boom'))
 		const db = createQuery()
 
 		await expect(db.name('teacher').where('id', 1).select()).rejects.toThrow('boom')
+		expect(db.getCollection()).toEqual({})
 	})
 })

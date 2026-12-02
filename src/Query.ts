@@ -48,9 +48,11 @@ export default class Query extends Builder {
 	 * @param names 数据表名称  不含前缀  ("table1") (["table1 a", "table2 b"])
 	 */
 	public name(names: Table | Array<Table>): Query {
-		this.collection = {}; //重置 防止 name().name()这样的链式调用
-		let table: Table[] = this.collection.table || [];
-		let alias: Alias = this.collection.alias || {};
+		const table: Table[] = [];
+		const alias: Alias = {};
+		this.collection.table = table;
+		this.collection.alias = alias;
+		this.collection.join = {};
 		this.names = names;
 		if (isStr(names)) {
 			//只选择一张表查询
@@ -90,9 +92,11 @@ export default class Query extends Builder {
 	 * @param names 数据表名称 含前缀
 	 */
 	public table(names: Table | Array<Table>): Query {
-		this.collection = {}; //重置 防止 name().name()这样的链式调用
-		let table: Table[] = this.collection.table || [];
-		let alias: Alias = this.collection.alias || {};
+		const table: Table[] = [];
+		const alias: Alias = {};
+		this.collection.table = table;
+		this.collection.alias = alias;
+		this.collection.join = {};
 		this.tables = names;
 
 		if (isStr(names)) {
@@ -241,23 +245,28 @@ export default class Query extends Builder {
 	/**
 	 * @returns 返回只有一条结果的查询
 	 */
-	public async find<T = any>(): Promise<T> {
+	public async find<T = any>(): Promise<T | null> {
 		this.collection.select = true;
 		this.collection.limit = 1;
-		const query: ParseCondition = this.buildQuery(this.collection);
-		const [rows]:[T] = await this.connection.query(query.sql, query.values);
-		this.clear();
-		return rows;
+		try {
+			const query: ParseCondition = this.buildQuery(this.collection);
+			const rows = await this.connection.query<Array<T>>(query.sql, query.values);
+			return rows[0] ?? null;
+		} finally {
+			this.clear();
+		}
 	}
 	/**
 	 * @returns 返回多条结果的查询
 	 */
 	public async select<T extends object[]>(): Promise<T> {
 		this.collection.select = true;
-		const query: ParseCondition = this.buildQuery(this.collection);
-		const rows:T = await this.connection.query(query.sql, query.values);
-		this.clear();
-		return rows;
+		try {
+			const query: ParseCondition = this.buildQuery(this.collection);
+			return await this.connection.query<T>(query.sql, query.values);
+		} finally {
+			this.clear();
+		}
 	}
 	/**
 	 *
@@ -272,10 +281,13 @@ export default class Query extends Builder {
 	 */
 	public async update(field: Update): Promise<number> {
 		this.collection.update = field;
-		const query: ParseCondition = this.buildUpdate(this.collection, this.tables);
-		const rows:RowRecord = await this.connection.query(query.sql, query.values);
-		this.clear();
-		return rows.affectedRows || 0;
+		try {
+			const query: ParseCondition = this.buildUpdate(this.collection, this.collection.table || this.tables);
+			const rows = await this.connection.query<RowRecord>(query.sql, query.values);
+			return rows.affectedRows || 0;
+		} finally {
+			this.clear();
+		}
 	}
 	/**
 	 * 删除数据
@@ -283,10 +295,13 @@ export default class Query extends Builder {
 	 */
 	public async delete(): Promise<number> {
 		this.collection.delete = true;
-		const query: ParseCondition = this.buildDelete(this.collection, this.tables);
-		const rows:RowRecord = await this.connection.query(query.sql, query.values);
-		this.clear();
-		return rows.affectedRows || 0;
+		try {
+			const query: ParseCondition = this.buildDelete(this.collection, this.collection.table || this.tables);
+			const rows = await this.connection.query<RowRecord>(query.sql, query.values);
+			return rows.affectedRows || 0;
+		} finally {
+			this.clear();
+		}
 	}
 	/**
 	 * 插入数据
@@ -294,10 +309,13 @@ export default class Query extends Builder {
 	 */
 	public async insert(data: Insert | Array<Insert>): Promise<RowRecord> {
 		this.collection.insert = data;
-		const query: ParseCondition = this.buildInsert(this.collection, this.tables);
-		const rows:RowRecord = await this.connection.query(query.sql, query.values);
-		this.clear();
-		return { affectedRows: rows.affectedRows || 0, insertId: rows.insertId || 0 };
+		try {
+			const query: ParseCondition = this.buildInsert(this.collection, this.tables);
+			const rows = await this.connection.query<RowRecord>(query.sql, query.values);
+			return { affectedRows: rows.affectedRows || 0, insertId: rows.insertId || 0 };
+		} finally {
+			this.clear();
+		}
 	}
 	public async insertGetId(data: Insert | Array<Insert>): Promise<number> {
 		if (isArray(data)) data = data[0]; //insertGetId 只取一个
@@ -527,10 +545,6 @@ export default class Query extends Builder {
 			this.parseWhere("AND", <string>field, <string>operator, <string | number>condition);
 		}
 		return this;
-	}
-
-	public virtual() {
-		
 	}
 
 	/**

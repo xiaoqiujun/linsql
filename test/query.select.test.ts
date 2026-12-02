@@ -45,6 +45,11 @@ describe('Query select', () => {
 		expectSql(db.name('teacher').comment('demo'), 'SELECT * FROM t_teacher ##demo')
 	})
 
+	it('name() 不清空已设置的 where 条件', () => {
+		const db = createQuery()
+		expectSql(db.where('id', 1).name('teacher'), 'SELECT * FROM t_teacher WHERE `id` = ?', [1])
+	})
+
 	it('不带前缀时直接使用表名', () => {
 		const db = createQuery('')
 		expectSql(db.name('teacher'), 'SELECT * FROM teacher')
