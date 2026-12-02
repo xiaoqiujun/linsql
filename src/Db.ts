@@ -146,7 +146,7 @@ export default class Db {
 						resolve(result)
 					})
 				}else {
-					connection.execute(sql, values, (err, result) => {
+					connection.execute(sql, values as any[], (err, result) => {
 						if(err) throw err
 						resolve(result)
 					})

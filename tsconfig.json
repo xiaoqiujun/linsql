@@ -5,6 +5,7 @@
 		"module": "commonjs", 
 		"outDir": "./dist", // 编译输出目录，即 .ts 文件编译成 .js 文件后的输出目录。这里设置为根目录下的 /dist 目录
 		"strict": true, // 严格模式
+		"types": ["node", "jest"], // 只加载项目需要的全局类型，避免第三方 @types 冲突
 		"noImplicitAny": false, // 在表达式和声明上有隐含的 any类型时报错。设为 false 避免当类型推论为 any 时报错
 		"moduleResolution": "node", // 决定如何处理模块。设置为 node
 		"baseUrl": "./", // 定义 ts 项目的根目录，设置 paths 前必须设置

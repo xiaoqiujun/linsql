@@ -40,6 +40,6 @@ describe('Query', () => {
         })
         console.log(db.parse())
         const map = db.parse()
-        expect(map.sql).toBe("SELECT t1.pool_id as pool_id FROM t_admin_pool t1,t_admin t2 WHERE t1.admin_id = t2.id AND t2.id = ?")
+        expect(map.sql).toBe("SELECT t1.pool_id as pool_id FROM t_admin_pool AS t1,t_admin AS t2 WHERE t1.admin_id = t2.id AND t2.id = ?")
     })
 })

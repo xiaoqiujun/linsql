@@ -1,6 +1,9 @@
 # linsql
-使用TS封装node-mysql的常用操作，可链式调用，与ThinkPHP的查询器类似
-部分功能还在优化
+
+English | [简体中文](./README.zh-CN.md)
+
+Common node-mysql operations wrapped in TypeScript. Chainable calls, similar to the ThinkPHP query builder.
+Some features are still being improved.
 
 
 - [Install](#install)
@@ -19,19 +22,19 @@ npm install --save linsql
 ## Introduction
 
 
-### 配置(CONFIG)
-参数 | 说明 | 类型 | 默认值
+### Configuration (CONFIG)
+Parameter | Description | Type | Default
 -|--|--|--
-host | 数据库的主机名 | `string`| 必填项
-port| 要连接的端口号 | `string` | 3306
-user| MySQL用户 | `string` | 必填项
-password| MySQL用户的密码 | `string` | 必填项
-database| 数据库名称 | `string` | 必填项
-prefix| 数据库的前缀 | `string` | 可选
+host | Database hostname | `string`| Required
+port | Port to connect to | `string` | 3306
+user | MySQL user | `string` | Required
+password | Password of the MySQL user | `string` | Required
+database | Database name | `string` | Required
+prefix | Table prefix | `string` | Optional
 
-其他配置 [mysqljs/mysql](https://github.com/mysqljs/mysql#connection-options)
+For other options, see [mysqljs/mysql](https://github.com/mysqljs/mysql#connection-options)
 
-## 创建连接
+## Creating a Connection
 ```js
 import linsql from 'linsql'
 const db = linsql.connect({
@@ -43,7 +46,7 @@ const db = linsql.connect({
 })
 ```
 
-## 基本的查询
+## Basic Queries
 ```js
 import linsql from 'linsql'
 const db = linsql.connect({
@@ -58,7 +61,7 @@ db.name('teacher').where('username', '').select().then(res => {
 })
 ```
 
-## Promise化
+## Promise Support
 - ### select
 	```js
 	//select
@@ -71,7 +74,7 @@ db.name('teacher').where('username', '').select().then(res => {
 - ### update
 	```js
 	db.name('teacher').where('username', '').update({
-		username:'张三'
+		username:'Zhang San'
 	}).then(res => {
 		console.log(res) //return affected rows
 	})
@@ -88,7 +91,7 @@ db.name('teacher').where('username', '').select().then(res => {
 	db
 	.name('teacher')
 	.insert([{
-		username: '李四',
+		username: 'Li Si',
 		create_time: new Date(),
 	}])
 	.then((res) => {
@@ -100,7 +103,7 @@ db.name('teacher').where('username', '').select().then(res => {
 	db
 	.name('teacher')
 	.insertGetId([{
-		username: '李四',
+		username: 'Li Si',
 		create_time: new Date(),
 	}])
 	.then((res) => {
@@ -112,7 +115,7 @@ db.name('teacher').where('username', '').select().then(res => {
 	db.query("SELECT * FROM `sc_teacher` WHERE `username` = ''").then(res => {
 		//return { affectedRows, insertId }
 	})
-	//PrepareStatement机制
+	//PrepareStatement mechanism
 	db.exec("SELECT * FROM `sc_teacher` WHERE `username` = ?", ['']).then(res => {
 		//return { affectedRows, insertId }
 	})
@@ -120,75 +123,75 @@ db.name('teacher').where('username', '').select().then(res => {
 
 ## Methods
 
- - ### name (names: string | string[] ) 主要用于指定操作的数据表(不包含表前缀)
+ - ### name (names: string | string[] ) Specifies the table to operate on (without the table prefix)
  	```js
 	db.name('teacher').where('username', '').select()
 
 	//SELECT * FROM `sc_teacher` WHERE `username` = ''
  	```
-	### 选择多张表
+	### Selecting multiple tables
 	```js
 	db.name(['teacher', 'student'])
 	//SELECT * FROM t_teacher,t_student
 	```
-	### 设置表别名
+	### Setting table aliases
 	```js
 	db.name(['teacher t', 'student s'])
 	//SELECT * FROM t_teacher AS t,t_student AS s
 	```
 
-- ### table (names:string | string[] ) 主要用于指定操作的数据表(包含表前缀)
+- ### table (names:string | string[] ) Specifies the table to operate on (including the table prefix)
 	```js
 	db.table('sc_teacher').where('username', '').select()
 
 	//SELECT * FROM `sc_teacher` WHERE `username` = ''
 	```
 	
-- ### where (field:string|object, operator?:string|number, condition?:string|string[]|number|number[]) 用于数据查询
-	- field 查询的字段 也可以是一段查询表达式 如: 'id is not null'
-	- operator 查询表达式(不区分大小写)
+- ### where (field:string|object, operator?:string|number, condition?:string|string[]|number|number[]) Used for queries
+	- field: the field to query; it can also be a SQL expression, e.g. 'id is not null'
+	- operator: comparison operator (case-insensitive)
 
-		|表达式|说明|
+		|Operator|Description|
 		|-----|----|
-		|`=` or `eq`|等于|
-		|`>` or `gt`|大于|
-		|`<` or `lt`|小于|
-		|`>=` or `egt`|大于等于|
-		|`<=` or `elt`|小于等于|
-		|`<>` or `neq`|不等于|
-		|`like`|模糊查询|
-		|`between`|区间查询|
-		|`not between`|不在区间查询|
-		|`in`|in查询|
-		|`not in`|不在in查询|
-		|`null`|null查询|
-		|`not null`|不是null查询|
-		表达式还不支持时间, 后续迭代
-	- condition 查询的条件
+		|`=` or `eq`|Equal to|
+		|`>` or `gt`|Greater than|
+		|`<` or `lt`|Less than|
+		|`>=` or `egt`|Greater than or equal to|
+		|`<=` or `elt`|Less than or equal to|
+		|`<>` or `neq`|Not equal to|
+		|`like`|Fuzzy match|
+		|`between`|Range query|
+		|`not between`|Not in range|
+		|`in`|In query|
+		|`not in`|Not in query|
+		|`null`|Is null|
+		|`not null`|Is not null|
+		Date/time expressions are not supported yet; planned for a future release.
+	- condition: the condition value(s)
 	```js
-	//以下的查询都是等价的
+	//The following queries are equivalent
 	db.name('teacher').where('username = \'\'')
 	db.name('teacher').where('username', '')
 	db.name('teacher').where('username', '=', '')
 	db.name('teacher').where({
-		username:[''] // or username:''	默认是=表达式
+		username:[''] // or username:''	defaults to the = operator
 	})
 	db.name('teacher').where({
 		username:['=', '']
 	})
 
-	//一个字段有多个条件情况下
+	//Multiple conditions on the same field
 	//like
-	db.name('teacher').where('username', 'like', '%张')
+	db.name('teacher').where('username', 'like', '%Zhang')
 	db.name('teacher').where({
-		username:['like','%张']
+		username:['like','%Zhang']
 	})
-	//多个like查询
+	//multiple like conditions
 	db.name('teacher').where({
 		username:[
-			['like', '%张'],
+			['like', '%Zhang'],
 			'or', // 'and'
-			['like', '张%']
+			['like', 'Zhang%']
 		]
 	})
 	db.name('teacher').where({
@@ -197,7 +200,7 @@ db.name('teacher').where('username', '').select().then(res => {
 			['<', 10]
 		]
 	})
-	//等价于下面这个例子
+	//equivalent to the example below
 	db.name('teacher').where({
 		id:[
 			['>',1],
@@ -206,19 +209,19 @@ db.name('teacher').where('username', '').select().then(res => {
 		]
 	})
 
-	//between查询
-	db.name('teacher').where('id', 'between', [1,4])	//条件为数组
+	//between query
+	db.name('teacher').where('id', 'between', [1,4])	//condition is an array
 	db.name('teacher').where('id', 'not between', [1,4])
 
-	//in查询
+	//in query
 	db.name('teacher').where('id', 'in', [1,2,3])
 	db.name('teacher').where('id', 'not in', [1,2,3])
 
-	//null查询
+	//null query
 	db.name('teacher').where('id', 'null')
 	db.name('teacher').where('id', 'not null')
 	```
-- ### alias (names:string | object ) 用于设置当前的数据表的别名
+- ### alias (names:string | object ) Sets the alias of the current table
 	```js
 	db.table('sc_teacher').alias('a').where('username', '').select()
 	//SELECT * FROM `sc_teacher` WHERE `username` = ''
@@ -227,13 +230,13 @@ db.name('teacher').where('username', '').select().then(res => {
 		'sc_student':'b'
 	}).where('username', '').select()
 	```
-- ### field (fields:string ) 主要用于返回指定的字段
+- ### field (fields:string ) Specifies the fields to return
 	```js
 	db.table('sc_teacher').field('id,username,create_time').where('username', '').select()
 
 	//SELECT id,username,create_time FROM `sc_teacher` WHERE `username` = ''
 	```              
-- ### limit (star:string|number,  end?:number) 主要用于分页操作
+- ### limit (star:string|number,  end?:number) Used for pagination
 	```js
 	db.table('sc_teacher').where('username', '').limit('1,5').select()
 	db.table('sc_teacher').where('username', '').limit(1,5).select()
@@ -266,17 +269,17 @@ db.name('teacher').where('username', '').select().then(res => {
 	db.table('sc_teacher').where('username', '').order('id DESC, username ASC').select()
 	//SELECT * FROM sc_teacher a WHERE a.username = '' ORDER BY `id` DESC, `username` ASC
 	```
-- ### comment (desc: string) 主要用于写注释,方便后续维护修改
+- ### comment (desc: string) Adds a comment to the generated SQL for easier maintenance
 	```js
 	db.table('sc_teacher').comment("Query sc_teacher").where('username', '').select()
 	//SELECT * FROM sc_teacher a WHERE a.username = ''  ##Query sc_teacher
 	```
-- ### transform (sql:string, values:any[]) 主要用于转换sql查询语句
+- ### transform (sql:string, values:any[]) Used to transform a SQL statement
 	```js
 	db.transform('SELECT * FROM sc_teacher a WHERE a.username = ?', [''])
 	//SELECT * FROM sc_teacher a WHERE a.username = ''
 	```
-- ### parse () 解析查询器
+- ### parse () Parses the query builder
 	```js
 	db.name('teacher').where('username', '').parse()
 	//{
@@ -291,7 +294,7 @@ db.name('teacher').where('username', '').select().then(res => {
 ```sh
 npm run test
 ```
-- ### 例子
+- ### Example
 	```js
 	const config = {
 		host: '127.0.0.1',
@@ -301,8 +304,8 @@ npm run test
 		prefix: 'sc_'
 	}
 	let db = Db.connect(config)
-	describe('where查询 => table:teacher,condition:id = 1', () => {
-		it('用例1:', () => {
+	describe('where query => table:teacher,condition:id = 1', () => {
+		it('case 1:', () => {
 			let data = {
 				sql: 'SELECT * FROM `sc_teacher` WHERE `id` = ?',
 				values:[1]
