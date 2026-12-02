@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="linsql">
+	<rect width="64" height="64" rx="14" fill="#3451b2" />
+	<path d="M18 16h8v24h16v8H18z" fill="#ffffff" />
+	<circle cx="46" cy="20" r="7" fill="#7cd4ff" />
+</svg>

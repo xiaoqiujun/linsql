@@ -1,0 +1,10 @@
+[
+	{ "type": "file", "name": "getting-started", "label": "快速开始" },
+	{ "type": "file", "name": "configuration", "label": "配置" },
+	{ "type": "dir", "name": "drivers", "label": "驱动" },
+	{ "type": "file", "name": "frameworks", "label": "框架接入" },
+	{ "type": "file", "name": "basic-queries", "label": "基础查询" },
+	{ "type": "file", "name": "complex-queries", "label": "复杂查询" },
+	{ "type": "file", "name": "methods", "label": "查询方法" },
+	{ "type": "file", "name": "testing", "label": "测试" }
+]

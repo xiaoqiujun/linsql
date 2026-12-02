@@ -13,7 +13,9 @@ import Builder, {
 	WhereOption,
 	WhereQuery,
 } from "./Builder";
-import Db, { ConnectionOptions, ParseCondition } from "./Db";
+import type { ParseCondition, SqlConnectionOptions } from "../types";
+import { createDriver } from "../driver";
+import type { Driver } from "../driver/types";
 import { empty, isArray, isBool, isInt, isObj, isPrimitive, isStr, toKeys, toUpperCase } from "./utils";
 
 export type RowRecord = {
@@ -22,8 +24,8 @@ export type RowRecord = {
 }
 
 export default class Query extends Builder {
-	// // 数据库Connection对象实例
-	private static connection: Db;
+	// 数据库驱动实例
+	private driver: Driver;
 	// 当前数据表前缀
 	private prefix: string = "";
 
@@ -35,11 +37,12 @@ export default class Query extends Builder {
 	// 查询参数
 	private collection: Partial<QueryCollection> = {};
 
-	constructor(config: ConnectionOptions) {
+	constructor(config: SqlConnectionOptions) {
 		super();
-		this.prefix = config.prefix || ""; //保存前缀
-		delete config.prefix; //删掉前缀
-		Query.connection = Db.connect(config);
+		const { prefix } = config;
+		this.prefix = prefix || ""; //保存前缀
+		this.driver = createDriver(config);
+		this.dialect = this.driver.dialect;
 	}
 
 	/**
@@ -47,9 +50,11 @@ export default class Query extends Builder {
 	 * @param names 数据表名称  不含前缀  ("table1") (["table1 a", "table2 b"])
 	 */
 	public name(names: Table | Array<Table>): Query {
-		this.collection = {}; //重置 防止 name().name()这样的链式调用
-		let table: Table[] = this.collection.table || [];
-		let alias: Alias = this.collection.alias || {};
+		const table: Table[] = [];
+		const alias: Alias = {};
+		this.collection.table = table;
+		this.collection.alias = alias;
+		this.collection.join = {};
 		this.names = names;
 		if (isStr(names)) {
 			//只选择一张表查询
@@ -89,9 +94,11 @@ export default class Query extends Builder {
 	 * @param names 数据表名称 含前缀
 	 */
 	public table(names: Table | Array<Table>): Query {
-		this.collection = {}; //重置 防止 name().name()这样的链式调用
-		let table: Table[] = this.collection.table || [];
-		let alias: Alias = this.collection.alias || {};
+		const table: Table[] = [];
+		const alias: Alias = {};
+		this.collection.table = table;
+		this.collection.alias = alias;
+		this.collection.join = {};
 		this.tables = names;
 
 		if (isStr(names)) {
@@ -202,20 +209,17 @@ export default class Query extends Builder {
 	 * join("table1 a", "a.name = table2.name", "LEFT")
 	 */
 	public join(table: Table, condition: string, joinType: JoinType = "INNER"): Query {
-		let split: string[] = table.split(/\s+/); //获取表
-		let prefix: string[] = split[0].split(this.prefix); //前缀
-		let alias: Alias = this.collection.alias || {};
-		let join: Join = this.collection.join || {};
-		let name: Table = "";
-		if (prefix.length === 1) {
-			//没有表前缀
-			name = `${this.prefix}${split[0]}`; //加上前缀
-		}
-		if (split[1]) {
+		const split: string[] = table.split(/\s+/);
+		const [name, aliasName] = split;
+		const hasPrefix = this.prefix ? name.startsWith(this.prefix) : false;
+		const tableName = hasPrefix ? name : `${this.prefix}${name}`;
+		const alias: Alias = this.collection.alias || {};
+		const join: Join = this.collection.join || {};
+		if (aliasName) {
 			//有别名才分配	之前别名配置会被后续调用的覆盖
-			alias[split[1]] = name;
+			alias[aliasName] = tableName;
 		}
-		join[name] = [condition, joinType];
+		join[tableName] = [condition, joinType];
 		this.collection.alias = alias;
 		this.collection.join = join;
 		return this;
@@ -226,7 +230,7 @@ export default class Query extends Builder {
 	 * @param orders 对操作的字段结果排序
 	 * order({'username':'ASC'})
 	 */
-	public order(order: Record<Field, OrderType>): Query {
+	public order(order: Order | string): Query {
 		this.collection.order = order;
 		return this;
 	}
@@ -243,23 +247,28 @@ export default class Query extends Builder {
 	/**
 	 * @returns 返回只有一条结果的查询
 	 */
-	public async find<T = any>(): Promise<T> {
+	public async find<T = any>(): Promise<T | null> {
 		this.collection.select = true;
 		this.collection.limit = 1;
-		const query: ParseCondition = this.buildQuery(this.collection);
-		const [rows]:[T] = await Query.connection.query(query.sql, query.values);
-		this.clear();
-		return rows;
+		try {
+			const query: ParseCondition = this.buildQuery(this.collection);
+			const rows = await this.driver.query<Array<T>>(query.sql, query.values);
+			return rows[0] ?? null;
+		} finally {
+			this.clear();
+		}
 	}
 	/**
 	 * @returns 返回多条结果的查询
 	 */
-	public async select<T extends object[]>(): Promise<T> {
+	public async select<T = any>(): Promise<T[]> {
 		this.collection.select = true;
-		const query: ParseCondition = this.buildQuery(this.collection);
-		const rows:T = await Query.connection.query(query.sql, query.values);
-		this.clear();
-		return rows;
+		try {
+			const query: ParseCondition = this.buildQuery(this.collection);
+			return await this.driver.query<T[]>(query.sql, query.values);
+		} finally {
+			this.clear();
+		}
 	}
 	/**
 	 *
@@ -274,10 +283,13 @@ export default class Query extends Builder {
 	 */
 	public async update(field: Update): Promise<number> {
 		this.collection.update = field;
-		const query: ParseCondition = this.buildUpdate(this.collection, this.tables);
-		const rows:RowRecord = await Query.connection.query(query.sql, query.values);
-		this.clear();
-		return rows.affectedRows || 0;
+		try {
+			const query: ParseCondition = this.buildUpdate(this.collection, this.collection.table || this.tables);
+			const result = await this.driver.write(query.sql, query.values);
+			return result.affectedRows || 0;
+		} finally {
+			this.clear();
+		}
 	}
 	/**
 	 * 删除数据
@@ -285,10 +297,13 @@ export default class Query extends Builder {
 	 */
 	public async delete(): Promise<number> {
 		this.collection.delete = true;
-		const query: ParseCondition = this.buildDelete(this.collection, this.tables);
-		const rows:RowRecord = await Query.connection.query(query.sql, query.values);
-		this.clear();
-		return rows.affectedRows || 0;
+		try {
+			const query: ParseCondition = this.buildDelete(this.collection, this.collection.table || this.tables);
+			const result = await this.driver.write(query.sql, query.values);
+			return result.affectedRows || 0;
+		} finally {
+			this.clear();
+		}
 	}
 	/**
 	 * 插入数据
@@ -296,18 +311,34 @@ export default class Query extends Builder {
 	 */
 	public async insert(data: Insert | Array<Insert>): Promise<RowRecord> {
 		this.collection.insert = data;
-		const query: ParseCondition = this.buildInsert(this.collection, this.tables);
-		const rows:RowRecord = await Query.connection.query(query.sql, query.values);
-		this.clear();
-		return { affectedRows: rows.affectedRows || 0, insertId: rows.insertId || 0 };
-	}
-	public async insertGetId(data: Insert | Array<Insert>): Promise<number> {
-		if (isArray(data)) data = data[0]; //insertGetId 只取一个
 		try {
+			const query: ParseCondition = this.buildInsert(this.collection, this.tables);
+			const result = await this.driver.write(query.sql, query.values);
+			return { affectedRows: result.affectedRows || 0, insertId: (result.insertId as number) || 0 };
+		} finally {
+			this.clear();
+		}
+	}
+	/**
+	 * 插入并返回自增 ID。
+	 * PostgreSQL 通过 RETURNING 获取，MySQL 使用 insertId。
+	 * @param data 插入数据
+	 * @param primaryKey 主键字段，默认 id
+	 */
+	public async insertGetId(data: Insert | Array<Insert>, primaryKey: string = "id"): Promise<number> {
+		if (isArray(data)) data = data[0]; //insertGetId 只取一个
+		this.collection.insert = data;
+		try {
+			if (this.dialect.supportsReturning) {
+				const query: ParseCondition = this.dialect.compileInsert(this.collection, this.tables, primaryKey);
+				const result = await this.driver.write(query.sql, query.values);
+				const row = result.rows?.[0];
+				return row ? row[primaryKey] : 0;
+			}
 			const res: RowRecord = await this.insert(data);
 			return res.insertId;
-		} catch (err) {
-			throw err;
+		} finally {
+			this.clear();
 		}
 	}
 	/**
@@ -368,10 +399,15 @@ export default class Query extends Builder {
 				wheres.query = query;
 			} else {
 				wheres.field.push(fields); //把字段保存起来
-				let _operator: string = condition === undefined ? "=" : (operator as string);
-				let _connection = condition === undefined ? operator : condition;
-				wheres.operator[fields] = (wheres.operator[fields] || []).concat(_operator);
-				wheres.condition[fields] = (wheres.condition[fields] || []).concat(_connection);
+				const unary = condition === undefined && ["null", "not null"].includes(String(operator).toLowerCase());
+				const _operator: string = unary ? String(operator) : condition === undefined ? "=" : (operator as string);
+				if (!wheres.operator[fields]) wheres.operator[fields] = [];
+				wheres.operator[fields].push(_operator);
+				if (!unary) {
+					const _connection = condition === undefined ? operator : condition;
+					if (!wheres.condition[fields]) wheres.condition[fields] = [];
+					wheres.condition[fields].push(_connection);
+				}
 			}
 		} else if (isObj(fields)) {
 			//复杂形式 where({id:['>', 1]})
@@ -391,39 +427,38 @@ export default class Query extends Builder {
 				let value: WhereQuery = fields[field];
 				wheres.field.push(field);
 				if (isStr(value) || isInt(value) || isBool(value)) value = [value]; //如果是基础类型 就把字符串转化成[]
-				if (isArray(value) && Array<any>(value).length) {
+				if (isArray(value)) {
+					const valueArray = value as Array<any>;
+					if (!valueArray.length) return;
 					//值为数组
 					if (empty(wheres.operator[field]) || !isArray(wheres.operator[field])) wheres.operator[field] = [];
 					if (empty(wheres.condition[field]) || !isArray(wheres.condition[field])) wheres.condition[field] = [];
 					if (empty(wheres.link[field]) || !isArray(wheres.link[field])) wheres.link[field] = [];
-					switch (Array<any>(value).length) {
+					switch (valueArray.length) {
 						case 1: //如果长度为1的数组 ['标题']
 							wheres.operator[field].push("="); //表达式默认 =
-							wheres.condition[field].push(value[0]);
+							wheres.condition[field].push(valueArray[0]);
 							break;
 						case 2: //长度为2的情况有两种
-							if (isArray(value[0]) && isArray(value[1])) {
+							if (isArray(valueArray[0]) && isArray(valueArray[1])) {
 								//二维数组情况下 即是多个查询条件 [['like', 'JS%'], ['like', '%JS']]
-								(value as []).forEach((v) => {
-									let oper: string = toUpperCase(v[0]);
-									wheres.operator[field].push(oper); //追加表达式
+								valueArray.forEach((v) => {
+									wheres.operator[field].push(toUpperCase(v[0])); //追加表达式
 									wheres.condition[field].push(v[1]);
 								});
 								wheres.link[field].push("AND"); //追加一个 AND 语句  因为有多个查询条件
-							} else if (isPrimitive(value[0]) && isPrimitive(value[1])) {
+							} else if (isPrimitive(valueArray[0]) && isPrimitive(valueArray[1])) {
 								//如果两个不是数组      ['>', 1]
-								let oper: string = toUpperCase(value[0]);
-								wheres.operator[field].push(oper); //追加表达式
-								wheres.condition[field].push(value[1]);
+								wheres.operator[field].push(toUpperCase(valueArray[0])); //追加表达式
+								wheres.condition[field].push(valueArray[1]);
 							}
 							break;
 						case 3: //长度为3的情况下 [['like', 'JS%'], 'and', ['like', '%JS']]
-							if (isArray(value[0]) && isArray(value[2]) && isStr(value[1])) {
+							if (isArray(valueArray[0]) && isArray(valueArray[2]) && isStr(valueArray[1])) {
 								//中间一个是and或者or运算
-								Array<any>(value).forEach((v) => {
+								valueArray.forEach((v) => {
 									if (!isStr(v)) {
-										let oper: string = toUpperCase(v[0]);
-										wheres.operator[field].push(oper); //追加表达式
+										wheres.operator[field].push(toUpperCase(v[0])); //追加表达式
 										wheres.condition[field].push(v[1]);
 									} else {
 										wheres.link[field].push(toUpperCase(v)); //追加 OR AND
@@ -452,7 +487,14 @@ export default class Query extends Builder {
 	 * @param condition 条件
 	 * ('id', 1) 等价于 id = 1
 	 */
-	public whereOr(fields: Field, condition: string | number): Query;
+	public whereOr(fields: Field): Query;
+	/**
+	 *
+	 * @param fields 查询的字段
+	 * @param condition 条件
+	 * ('id', 1) 等价于 id = 1
+	 */
+	public whereOr(fields: Field, condition: string | string[] | number | number[]): Query;
 	/**
 	 *
 	 * @param fields 查询的字段
@@ -460,7 +502,7 @@ export default class Query extends Builder {
 	 * @param condition 条件
 	 * ('id', '<>' 1) 等价于 id <> 1
 	 */
-	public whereOr(fields: Field, operator: string, condition: string | number): Query;
+	public whereOr(fields: Field, operator: string, condition: string | string[] | number | number[]): Query;
 	/**
 	 *
 	 * @param fields 查询的字段
@@ -474,15 +516,15 @@ export default class Query extends Builder {
 	 */
 	public whereOr(
 		field: string | Record<string, WhereQuery>,
-		operator?: string | number | undefined,
+		operator?: string | string[] | number | number[] | undefined,
 		condition?: string | string[] | number | number[] | undefined
 	): Query {
 		if (operator === undefined && condition === undefined) {
 			this.parseWhere("OR", <Record<string, WhereQuery>>field);
 		} else if (condition === undefined && operator !== undefined) {
-			this.parseWhere("OR", <string>field, <string | number>operator);
+			this.parseWhere("OR", <string>field, operator as any);
 		} else {
-			this.parseWhere("OR", <string>field, <string>operator, <string | number>condition);
+			this.parseWhere("OR", <string>field, <string>operator, condition as any);
 		}
 		return this;
 	}
@@ -492,7 +534,14 @@ export default class Query extends Builder {
 	 * @param condition 条件
 	 * ('id', 1) 等价于 id = 1
 	 */
-	public where(fields: Field, condition: string | number): Query;
+	public where(fields: Field): Query;
+	/**
+	 *
+	 * @param fields 查询的字段
+	 * @param condition 条件
+	 * ('id', 1) 等价于 id = 1
+	 */
+	public where(fields: Field, condition: string | string[] | number | number[]): Query;
 	/**
 	 *
 	 * @param fields 查询的字段
@@ -500,7 +549,7 @@ export default class Query extends Builder {
 	 * @param condition 条件
 	 * ('id', '<>' 1) 等价于 id <> 1
 	 */
-	public where(fields: Field, operator: string, condition: string | number): Query;
+	public where(fields: Field, operator: string, condition: string | string[] | number | number[]): Query;
 	/**
 	 *
 	 * @param fields 查询的字段
@@ -514,59 +563,59 @@ export default class Query extends Builder {
 	 */
 	public where(
 		field: string | Record<string, WhereQuery>,
-		operator?: string | number | undefined,
+		operator?: string | string[] | number | number[] | undefined,
 		condition?: string | string[] | number | number[] | undefined
 	): Query {
 		if (operator === undefined && condition === undefined) {
 			this.parseWhere("AND", <Record<string, WhereQuery>>field);
 		} else if (condition === undefined && operator !== undefined) {
-			this.parseWhere("AND", <string>field, <string | number>operator);
+			this.parseWhere("AND", <string>field, operator as any);
 		} else {
-			this.parseWhere("AND", <string>field, <string>operator, <string | number>condition);
+			this.parseWhere("AND", <string>field, <string>operator, condition as any);
 		}
 		return this;
 	}
 
-	public virtual() {
-		
-	}
-
 	/**
-	 * mysql.query
-	 * @param sql mysql语句
-	 * @returns Promise<{rows:any, fields:any}>
+	 * 原生查询
+	 * @param sql SQL 语句
+	 * @param values 参数化
+	 * @returns Promise<rows>
 	 */
 	public async query<T>(sql: string, values?:any[]): Promise<T> {
 		if(values === undefined) {
-			return await Query.connection.query<T>(sql);
+			return await this.driver.query<T>(sql);
 		}else {
-			return await Query.connection.query<T>(sql,values);
+			return await this.driver.query<T>(sql,values);
 		}
 	}
 
 	/**
-	 * mysql.exec
-	 * @param sql mysql语句
+	 * 原生预编译执行
+	 * @param sql SQL 语句
 	 * @param values 参数化
 	 * @returns
 	 */
 	public async exec<T>(sql: string, values?: any[]): Promise<T> {
 		if (values !== undefined) {
-			return await Query.connection.exec<T>(sql, values);
+			return await this.driver.execute<T>(sql, values);
 		}
-		return await Query.connection.exec<T>(sql);
+		return await this.driver.execute<T>(sql);
 	}
 	/**
 	 * @description 转换成转义后的语句
-	 * @param sql mysql查询语句
+	 * @param sql 查询语句
 	 * @param values 参数化转义
 	 * @returns 
 	 */
 	public transform(sql: string, values: any[]): string {
-		return Query.connection.format({
-			sql,
-			values,
-		});
+		return this.driver.format(sql, values);
+	}
+	/**
+	 * 关闭当前实例的连接池
+	 */
+	public async close(): Promise<void> {
+		await this.driver.close();
 	}
 	private clear() {
 		this.collection = {};

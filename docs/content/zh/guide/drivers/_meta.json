@@ -1,0 +1,6 @@
+[
+	{ "type": "file", "name": "index", "label": "概览" },
+	{ "type": "file", "name": "mysql", "label": "MySQL" },
+	{ "type": "file", "name": "postgresql", "label": "PostgreSQL" },
+	{ "type": "file", "name": "mongodb", "label": "MongoDB" }
+]

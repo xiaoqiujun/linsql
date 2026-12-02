@@ -30,7 +30,7 @@ export const isUndefined = (v: any): boolean => {
 };
 
 export const isArray = (v: any): boolean => {
-	return v.constructor === Array && toString.call(v) === "[object Array]";
+	return Array.isArray(v);
 };
 export const isObj = (v: any): boolean => {
 	return toString.call(v) === "[object Object]";
@@ -61,19 +61,11 @@ export const has = (obj: any, v: any): boolean => {
 };
 export const toKeys = (obj: any): Array<string> => {
 	if (!isObj(obj)) return [];
-	let keys: Array<string> = [];
-	for (let key in obj) {
-		keys.push(key);
-	}
-	return keys;
+	return Object.keys(obj);
 };
 export const toValues = (obj: any): Array<any> => {
 	if (!isObj(obj)) return [];
-	let values: Array<any> = [];
-	for (let key in obj) {
-		values.push(obj[key]);
-	}
-	return values;
+	return Object.keys(obj).map((key) => obj[key]);
 };
 export const toUpperCase = (str: string): string => {
 	let _arr: string[] = str.split("");

@@ -1,0 +1,10 @@
+[
+	{ "type": "file", "name": "getting-started", "label": "Getting Started" },
+	{ "type": "file", "name": "configuration", "label": "Configuration" },
+	{ "type": "dir", "name": "drivers", "label": "Drivers" },
+	{ "type": "file", "name": "frameworks", "label": "Framework Integration" },
+	{ "type": "file", "name": "basic-queries", "label": "Basic Queries" },
+	{ "type": "file", "name": "complex-queries", "label": "Complex Queries" },
+	{ "type": "file", "name": "methods", "label": "Query Methods" },
+	{ "type": "file", "name": "testing", "label": "Testing" }
+]

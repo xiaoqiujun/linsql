@@ -17,3 +17,5 @@ bin-release/
 # information for Eclipse / Flash Builder.
 /node_modules
 /dist
+/docs/node_modules
+/docs/doc_build
