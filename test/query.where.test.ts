@@ -90,3 +90,84 @@ describe('Query where', () => {
 		expectSql(db.name('teacher').where('id', 1).whereOr('id', 2), 'SELECT * FROM t_teacher WHERE `id` = ? OR `id` = ?', [1, 2])
 	})
 })
+
+describe('Query where edge cases', () => {
+	it('非法运算符在编译时抛错', () => {
+		expect(() => createQuery().name('teacher').where('id', '~', 1).parse()).toThrow("SQL Operator SyntaxError '~'")
+	})
+
+	it('in / not in 条件必须是数组', () => {
+		expect(() => createQuery().name('teacher').where('id', 'in', 1).parse()).toThrow('IN condition must be an array')
+		expect(() => createQuery().name('teacher').where('id', 'not in', '1,2').parse()).toThrow(
+			'NOT IN condition must be an array'
+		)
+	})
+
+	it('between 条件必须是两个元素的数组', () => {
+		expect(() => createQuery().name('teacher').where('id', 'between', 1).parse()).toThrow(
+			'BETWEEN condition must be an array of two values'
+		)
+		expect(() => createQuery().name('teacher').where('id', 'between', [1]).parse()).toThrow(
+			'BETWEEN condition must be an array of two values'
+		)
+		expect(() => createQuery().name('teacher').where('id', 'not between', [1, 2, 3]).parse()).toThrow(
+			'NOT BETWEEN condition must be an array of two values'
+		)
+	})
+
+	it('空对象与空数组条件不生成 WHERE', () => {
+		expectSql(createQuery().name('teacher').where({}), 'SELECT * FROM t_teacher')
+		expectSql(createQuery().name('teacher').where({ id: [] }), 'SELECT * FROM t_teacher')
+	})
+
+	it('支持 0 与 false 作为条件值', () => {
+		expectSql(createQuery().name('teacher').where('status', 0), 'SELECT * FROM t_teacher WHERE `status` = ?', [0])
+		expectSql(createQuery().name('teacher').where({ flag: false } as any), 'SELECT * FROM t_teacher WHERE `flag` = ?', [
+			false,
+		])
+	})
+
+	it('运算符大小写与别名均可用', () => {
+		expectSql(createQuery().name('teacher').where('id', 'EQ', 1), 'SELECT * FROM t_teacher WHERE `id` = ?', [1])
+		expectSql(createQuery().name('teacher').where('id', 'Like', '%a%'), 'SELECT * FROM t_teacher WHERE `id` LIKE ?', [
+			'%a%',
+		])
+	})
+
+	it('对象值支持字段间比较', () => {
+		expectSql(
+			createQuery().name('teacher').where({ 't1.id': ['=', 't2.id'] }),
+			'SELECT * FROM t_teacher WHERE t1.id = t2.id'
+		)
+	})
+
+	it('原生表达式与结构化条件可以混用', () => {
+		expectSql(
+			createQuery().name('teacher').where('status = 1').where('id', 2),
+			'SELECT * FROM t_teacher WHERE status = 1 AND `id` = ?',
+			[2]
+		)
+		expectSql(
+			createQuery().name('teacher').where('id', 2).where('status = 1'),
+			'SELECT * FROM t_teacher WHERE `id` = ? AND status = 1',
+			[2]
+		)
+	})
+
+	it('whereOr 支持对象与原生表达式', () => {
+		expectSql(
+			createQuery().name('teacher').where('status', 1).whereOr({ username: ['like', '%a'] }),
+			'SELECT * FROM t_teacher WHERE `status` = ? OR `username` LIKE ?',
+			[1, '%a']
+		)
+		expectSql(
+			createQuery().name('teacher').where('id', 1).whereOr('id = 2'),
+			'SELECT * FROM t_teacher WHERE `id` = ? OR id = 2',
+			[1]
+		)
+	})
+
+	it('字段标识符非法时抛错', () => {
+		expect(() => createQuery().name('teacher').where('id;drop', '=', 1).parse()).toThrow("Invalid field: 'id;drop'")
+	})
+})

@@ -28,7 +28,10 @@
 		"build:types": "tsc --emitDeclarationOnly",
 		"clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
 		"build": "npm run clean && npm run build:types && cross-env NODE_ENV=production rollup -c rollup.config.mjs",
-		"publish": "node bin/publish --registry=https://registry.npmjs.org/"
+		"publish": "node bin/publish --registry=https://registry.npmjs.org/",
+		"docs:dev": "npm --prefix docs run dev",
+		"docs:build": "npm --prefix docs run build",
+		"docs:preview": "npm --prefix docs run preview"
 	},
 	"repository": {
 		"type": "git",
@@ -55,6 +58,18 @@
 	"dependencies": {
 		"mysql2": "^3.26.0"
 	},
+	"peerDependencies": {
+		"mongodb": "^6.0.0",
+		"pg": "^8.11.0"
+	},
+	"peerDependenciesMeta": {
+		"mongodb": {
+			"optional": true
+		},
+		"pg": {
+			"optional": true
+		}
+	},
 	"devDependencies": {
 		"@babel/core": "^7.29.16",
 		"@babel/preset-env": "^7.29.14",
@@ -65,12 +80,15 @@
 		"@rollup/plugin-typescript": "^12.3.1",
 		"@types/jest": "^30.0.0",
 		"@types/node": "^18.19.130",
+		"@types/pg": "^8.11.0",
 		"chalk": "^4.1.2",
 		"cross-env": "^7.0.3",
 		"inquirer": "^8.2.7",
 		"jest": "^30.5.2",
+		"mongodb": "^6.0.0",
 		"nodemon": "^3.1.14",
 		"ora": "^5.4.1",
+		"pg": "^8.11.0",
 		"rollup": "^4.69.2",
 		"shelljs": "^0.10.0",
 		"ts-jest": "^29.4.15",

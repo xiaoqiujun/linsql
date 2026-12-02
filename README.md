@@ -57,6 +57,55 @@ const db = linsql.create({
 
 `create()` returns an independent instance with its own connection pool. Call `db.close()` when shutting down.
 
+## Drivers
+
+MySQL is the default driver. Install the optional dependency before using another driver:
+
+```sh
+npm install pg        # PostgreSQL
+npm install mongodb   # MongoDB
+```
+
+### PostgreSQL
+```js
+const db = linsql.create({
+	driver: 'postgres',
+	host: 'localhost',
+	port: 5432,
+	user: 'root',
+	password: 'root',
+	database: 'school'
+})
+```
+
+Identifiers in generated SQL are quoted with double quotes. The `field()` string is passed through as-is, so unquoted CamelCase column names are folded to lowercase by PostgreSQL.
+
+### MongoDB
+MongoDB exposes the native driver only; the chainable SQL API is not available:
+```js
+const db = linsql.create({
+	driver: 'mongo',
+	uri: 'mongodb://root:root@localhost:27017/school?authSource=admin',
+	database: 'school'
+})
+const users = await db.collection('users')
+await users.insertOne({ name: 'lin' })
+await db.close()
+```
+
+### MySQL 5.7 / 8.0
+Both versions are supported. For MySQL 8.0 accounts using `caching_sha2_password` over a non-TLS connection, enable public key retrieval explicitly:
+
+```js
+const db = linsql.create({
+	host: 'localhost',
+	user: 'root',
+	password: 'root',
+	database: 'school',
+	allowPublicKeyRetrieval: true
+})
+```
+
 ## Basic Queries
 ```js
 import linsql from 'linsql'

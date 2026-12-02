@@ -1,5 +1,6 @@
-import { compileDelete, compileInsert, compileSelect, compileUpdate } from './compiler'
-import type { ParseCondition, QueryCollection } from './types'
+import type { Dialect } from '../dialect/types'
+import { mysqlDialect } from '../dialect/mysql'
+import type { ParseCondition, QueryCollection } from '../types'
 
 export type {
 	Alias,
@@ -20,25 +21,27 @@ export type {
 	Update,
 	WhereOption,
 	WhereQuery,
-} from './types'
+} from '../types'
 
 /**
- * SQL 构建入口，具体编译逻辑在 compiler.ts 中以纯函数实现。
+ * SQL 构建入口，具体编译逻辑由当前驱动的方言实现。
  */
 export default class Builder {
+	protected dialect: Dialect = mysqlDialect
+
 	protected buildQuery(options: Partial<QueryCollection>): ParseCondition {
-		return compileSelect(options)
+		return this.dialect.compileSelect(options)
 	}
 
 	protected buildInsert(options: Partial<QueryCollection>, table: string | string[]): ParseCondition {
-		return compileInsert(options, table)
+		return this.dialect.compileInsert(options, table)
 	}
 
 	protected buildUpdate(options: Partial<QueryCollection>, table: string | string[]): ParseCondition {
-		return compileUpdate(options, table)
+		return this.dialect.compileUpdate(options, table)
 	}
 
 	protected buildDelete(options: Partial<QueryCollection>, table: string | string[]): ParseCondition {
-		return compileDelete(options, table)
+		return this.dialect.compileDelete(options, table)
 	}
 }

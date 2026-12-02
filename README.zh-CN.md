@@ -57,6 +57,55 @@ const db = linsql.create({
 
 `create()` 每次返回独立实例，拥有自己的连接池；服务关闭时调用 `db.close()` 释放连接。
 
+## 驱动
+
+默认驱动为 MySQL。使用其他驱动前需先安装对应的可选依赖：
+
+```sh
+npm install pg        # PostgreSQL
+npm install mongodb   # MongoDB
+```
+
+### PostgreSQL
+```js
+const db = linsql.create({
+	driver: 'postgres',
+	host: 'localhost',
+	port: 5432,
+	user: 'root',
+	password: 'root',
+	database: 'school'
+})
+```
+
+生成的 SQL 使用双引号包裹标识符。`field()` 传入的字段串会原样输出，因此未加引号的 CamelCase 列名会被 PostgreSQL 折叠为小写。
+
+### MongoDB
+MongoDB 只提供原生透传，不支持链式 SQL API：
+```js
+const db = linsql.create({
+	driver: 'mongo',
+	uri: 'mongodb://root:root@localhost:27017/school?authSource=admin',
+	database: 'school'
+})
+const users = await db.collection('users')
+await users.insertOne({ name: 'lin' })
+await db.close()
+```
+
+### MySQL 5.7 / 8.0
+两个版本均已支持。MySQL 8.0 使用 `caching_sha2_password` 且为非 TLS 连接时，需要显式开启公钥获取：
+
+```js
+const db = linsql.create({
+	host: 'localhost',
+	user: 'root',
+	password: 'root',
+	database: 'school',
+	allowPublicKeyRetrieval: true
+})
+```
+
 ## 基本的查询
 ```js
 import linsql from 'linsql'

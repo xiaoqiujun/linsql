@@ -51,7 +51,7 @@ export default {
 		json(),
 		typescript({
 			compilerOptions: {
-				module: "ES2015",
+				module: "ESNext",
 				// 类型声明由 build:types (tsc --emitDeclarationOnly) 生成
 				declaration: false,
 				declarationMap: false,

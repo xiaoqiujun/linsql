@@ -1,5 +1,6 @@
-import type { Alias, Join, Limit, Order, ParseCondition, QueryCollection, Table, WhereOption } from './types'
-import { isArray, isStr, toKeys } from './utils'
+import type { Alias, Join, ParseCondition, QueryCollection, Table, WhereOption } from '../types'
+import { isArray, isStr, toKeys } from '../core/utils'
+import type { Placeholders, SqlProfile } from './types'
 
 const OPERATOR_ALIASES: Record<string, string> = {
 	eq: '=',
@@ -40,29 +41,29 @@ export function normalizeOperator(operator: string): string {
 	return resolved
 }
 
-function assertIdentifier(value: string, kind: string): string {
+export function assertIdentifier(value: string, kind: string): string {
 	if (!/^[A-Za-z0-9_$]+(?:\.[A-Za-z0-9_$]+)?$/.test(value)) {
 		throw new Error(`Invalid ${kind}: '${value}'`)
 	}
 	return value
 }
 
-function quotePath(path: string): string {
+/**
+ * 按方言的引号规则给 a.b 形式的标识符逐段加引号。
+ */
+export function quotePath(path: string, quotePart: (part: string) => string): string {
 	assertIdentifier(path, 'field')
-	return path
-		.split('.')
-		.map((part) => `\`${part}\``)
-		.join('.')
+	return path.split('.').map(quotePart).join('.')
 }
 
-function fieldRef(field: string, table: string | undefined, alias: Alias): string {
+function fieldRef(field: string, table: string | undefined, alias: Alias, quote: (path: string) => string): string {
 	assertIdentifier(field, 'field')
 	if (field.includes('.')) return field
 	if (table) {
 		const aliasName = Object.keys(alias).find((key) => alias[key] === table)
 		if (aliasName) return `${aliasName}.${field}`
 	}
-	return `\`${field}\``
+	return quote(field)
 }
 
 function compileTable(table: Table[], alias: Alias): string {
@@ -103,7 +104,13 @@ function compileJoin(config: Join, alias: Alias): string {
 		.join(' ')
 }
 
-function compileWhere(wheres: WhereOption[] = [], links: string[] = [], alias: Alias = {}): ParseCondition {
+function compileWhere(
+	profile: SqlProfile,
+	placeholders: Placeholders,
+	wheres: WhereOption[] = [],
+	links: string[] = [],
+	alias: Alias = {}
+): ParseCondition {
 	const tokens: string[] = []
 	const values: any[] = []
 
@@ -128,7 +135,7 @@ function compileWhere(wheres: WhereOption[] = [], links: string[] = [], alias: A
 				}
 
 				const operator = normalizeOperator(rawOperator)
-				const ref = fieldRef(field, where.table, alias)
+				const ref = fieldRef(field, where.table, alias, profile.quote)
 				const condition = conditions[operatorIndex]
 
 				if (operator === 'NULL' || operator === 'NOT NULL') {
@@ -137,19 +144,20 @@ function compileWhere(wheres: WhereOption[] = [], links: string[] = [], alias: A
 					if (!isArray(condition)) {
 						throw new Error(`${operator} condition must be an array`)
 					}
-					target.push(ref, operator, '(?)')
-					values.push(condition)
+					const compiled = profile.inCondition(ref, operator, condition, placeholders)
+					target.push(compiled.sql)
+					values.push(...compiled.values)
 				} else if (operator === 'BETWEEN' || operator === 'NOT BETWEEN') {
 					if (!isArray(condition) || condition.length !== 2) {
 						throw new Error(`${operator} condition must be an array of two values`)
 					}
-					target.push(ref, operator, '?', 'AND', '?')
+					target.push(ref, operator, placeholders.next(), 'AND', placeholders.next())
 					values.push(condition[0], condition[1])
 				} else if (isStr(condition) && /^[A-Za-z0-9_$]+\.[A-Za-z0-9_$]+$/.test(condition)) {
 					// 字段与字段比较，如 t1.admin_id = t2.id
 					target.push(ref, operator, condition)
 				} else {
-					target.push(ref, operator, '?')
+					target.push(ref, operator, placeholders.next())
 					values.push(condition)
 				}
 			})
@@ -174,17 +182,17 @@ function compileWhere(wheres: WhereOption[] = [], links: string[] = [], alias: A
 	}
 }
 
-function compileGroup(group?: string): string {
+function compileGroup(group: string | undefined, quote: (path: string) => string): string {
 	if (!group) return ''
 	const fields = group
 		.split(',')
 		.map((item) => item.trim())
 		.filter(Boolean)
-		.map((item) => quotePath(item))
+		.map((item) => quote(item))
 	return fields.length ? `GROUP BY ${fields.join(',')}` : ''
 }
 
-function compileOrder(order?: Order | string): string {
+function compileOrder(order: (Record<string, string> | string) | undefined, quote: (path: string) => string): string {
 	if (!order) return ''
 	const items: string[] = []
 
@@ -192,47 +200,36 @@ function compileOrder(order?: Order | string): string {
 		;(order as string).split(',').forEach((item) => {
 			const matched = item.trim().match(/^([A-Za-z0-9_$.]+)(?:\s+(ASC|DESC))?$/i)
 			if (!matched) throw new Error(`Invalid order: '${item}'`)
-			items.push(`${quotePath(matched[1])} ${(matched[2] || 'ASC').toUpperCase()}`)
+			items.push(`${quote(matched[1])} ${(matched[2] || 'ASC').toUpperCase()}`)
 		})
 	} else {
 		toKeys(order).forEach((key) => {
-			const direction = String(order[key]).toUpperCase()
+			const direction = String((order as Record<string, string>)[key]).toUpperCase()
 			if (direction !== 'ASC' && direction !== 'DESC') {
-				throw new Error(`Invalid order direction: '${order[key]}'`)
+				throw new Error(`Invalid order direction: '${(order as Record<string, string>)[key]}'`)
 			}
-			items.push(`${quotePath(key)} ${direction}`)
+			items.push(`${quote(key)} ${direction}`)
 		})
 	}
 
 	return items.length ? `ORDER BY ${items.join(',')}` : ''
 }
 
-function compileLimit(limit?: Limit): string {
-	if (limit === undefined || limit === '') return ''
-	const value = String(limit).replace(/\s+/g, '')
-	if (!/^\d+(,\d+)?$/.test(value)) throw new Error(`Invalid limit: '${limit}'`)
-	return `LIMIT ${value}`
-}
-
-function compileComment(comment?: string): string {
-	if (!comment) return ''
-	return `##${String(comment).replace(/[\r\n]+/g, ' ')}`
-}
-
 /**
  * 编译 SELECT 语句。
  */
-export function compileSelect(options: Partial<QueryCollection>): ParseCondition {
+export function compileSelect(profile: SqlProfile, options: Partial<QueryCollection>): ParseCondition {
+	const placeholders = profile.createPlaceholders()
 	const alias = options.alias || {}
-	const where = compileWhere(options.where, options.link, alias)
+	const where = compileWhere(profile, placeholders, options.where, options.link, alias)
 	const table = compileTable(options.table || [], alias)
 	const field = options.field && String(options.field).trim() ? options.field : '*'
 	const join = compileJoin(options.join || {}, alias)
-	const group = compileGroup(options.group)
-	const order = compileOrder(options.order as Order | string | undefined)
-	const limit = compileLimit(options.limit)
+	const group = compileGroup(options.group, profile.quote)
+	const order = compileOrder(options.order as Record<string, string> | string | undefined, profile.quote)
+	const limit = profile.compileLimit(options.limit)
 	const distinct = options.distinct === true ? 'DISTINCT' : ''
-	const comment = compileComment(options.comment)
+	const comment = profile.compileComment(options.comment)
 
 	const sql = ['SELECT', distinct, field, 'FROM', table, join, where.sql, group, order, limit, comment]
 		.filter((item) => item !== '')
@@ -244,7 +241,12 @@ export function compileSelect(options: Partial<QueryCollection>): ParseCondition
 /**
  * 编译 INSERT 语句。
  */
-export function compileInsert(options: Partial<QueryCollection>, table: string | string[]): ParseCondition {
+export function compileInsert(
+	profile: SqlProfile,
+	options: Partial<QueryCollection>,
+	table: string | string[],
+	returning?: string
+): ParseCondition {
 	const currentTable = (isArray(table) ? table[0] : table) as string
 	assertIdentifier(currentTable, 'table')
 
@@ -264,46 +266,49 @@ export function compileInsert(options: Partial<QueryCollection>, table: string |
 		return fields.map((field) => row[field])
 	})
 
-	const comment = compileComment(options.comment)
-	return {
-		sql: `INSERT INTO ${currentTable} (${fields.join(',')}) VALUES ?${comment ? ` ${comment}` : ''}`,
-		values: [dataMap],
-	}
+	const placeholders = profile.createPlaceholders()
+	const compiled = profile.insertStatement(currentTable, fields, dataMap, placeholders, returning)
+	const comment = profile.compileComment(options.comment)
+	return comment ? { sql: `${compiled.sql} ${comment}`, values: compiled.values } : compiled
 }
 
 /**
  * 编译 UPDATE 语句。
  */
-export function compileUpdate(options: Partial<QueryCollection>, table: string | string[]): ParseCondition {
+export function compileUpdate(
+	profile: SqlProfile,
+	options: Partial<QueryCollection>,
+	table: string | string[]
+): ParseCondition {
 	const update = options.update || {}
-	const where = compileWhere(options.where, options.link)
-	if (!where.sql) throw new Error('UPDATE requires a WHERE condition')
+	const placeholders = profile.createPlaceholders()
 
 	const keys = toKeys(update)
 	keys.forEach((key) => assertIdentifier(key, 'field'))
 
 	const currentTable = compileTableNames(table)
+	const setTokens = keys.map((key) => `${profile.updateField(key)} = ${placeholders.next()}`)
+	const where = compileWhere(profile, placeholders, options.where, options.link)
+	if (!where.sql) throw new Error('UPDATE requires a WHERE condition')
 
 	const values = keys.map((key) => update[key])
-	const sql = ['UPDATE', currentTable, 'SET', keys.map((key) => `${key} = ?`).join(','), where.sql]
+	const sql = ['UPDATE', currentTable, 'SET', setTokens.join(','), where.sql]
 
-	return {
-		sql: sql.join(' '),
-		values: values.concat(where.values),
-	}
+	return { sql: sql.join(' '), values: values.concat(where.values) }
 }
 
 /**
  * 编译 DELETE 语句。
  */
-export function compileDelete(options: Partial<QueryCollection>, table: string | string[]): ParseCondition {
-	const where = compileWhere(options.where, options.link)
+export function compileDelete(
+	profile: SqlProfile,
+	options: Partial<QueryCollection>,
+	table: string | string[]
+): ParseCondition {
+	const placeholders = profile.createPlaceholders()
+	const where = compileWhere(profile, placeholders, options.where, options.link)
 	if (!where.sql) throw new Error('DELETE requires a WHERE condition')
 
 	const currentTable = compileTableNames(table)
-
-	return {
-		sql: `DELETE FROM ${currentTable} ${where.sql}`,
-		values: where.values,
-	}
+	return { sql: `DELETE FROM ${currentTable} ${where.sql}`, values: where.values }
 }

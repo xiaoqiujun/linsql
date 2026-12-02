@@ -13,8 +13,9 @@ import Builder, {
 	WhereOption,
 	WhereQuery,
 } from "./Builder";
-import Connection from "./Connection";
-import type { ConnectionOptions, ParseCondition } from "./types";
+import type { ParseCondition, SqlConnectionOptions } from "../types";
+import { createDriver } from "../driver";
+import type { Driver } from "../driver/types";
 import { empty, isArray, isBool, isInt, isObj, isPrimitive, isStr, toKeys, toUpperCase } from "./utils";
 
 export type RowRecord = {
@@ -23,8 +24,8 @@ export type RowRecord = {
 }
 
 export default class Query extends Builder {
-	// // 数据库Connection对象实例
-	private connection: Connection;
+	// 数据库驱动实例
+	private driver: Driver;
 	// 当前数据表前缀
 	private prefix: string = "";
 
@@ -36,11 +37,12 @@ export default class Query extends Builder {
 	// 查询参数
 	private collection: Partial<QueryCollection> = {};
 
-	constructor(config: ConnectionOptions) {
+	constructor(config: SqlConnectionOptions) {
 		super();
-		const { prefix, ...options } = config;
+		const { prefix } = config;
 		this.prefix = prefix || ""; //保存前缀
-		this.connection = new Connection(options);
+		this.driver = createDriver(config);
+		this.dialect = this.driver.dialect;
 	}
 
 	/**
@@ -250,7 +252,7 @@ export default class Query extends Builder {
 		this.collection.limit = 1;
 		try {
 			const query: ParseCondition = this.buildQuery(this.collection);
-			const rows = await this.connection.query<Array<T>>(query.sql, query.values);
+			const rows = await this.driver.query<Array<T>>(query.sql, query.values);
 			return rows[0] ?? null;
 		} finally {
 			this.clear();
@@ -263,7 +265,7 @@ export default class Query extends Builder {
 		this.collection.select = true;
 		try {
 			const query: ParseCondition = this.buildQuery(this.collection);
-			return await this.connection.query<T[]>(query.sql, query.values);
+			return await this.driver.query<T[]>(query.sql, query.values);
 		} finally {
 			this.clear();
 		}
@@ -283,8 +285,8 @@ export default class Query extends Builder {
 		this.collection.update = field;
 		try {
 			const query: ParseCondition = this.buildUpdate(this.collection, this.collection.table || this.tables);
-			const rows = await this.connection.query<RowRecord>(query.sql, query.values);
-			return rows.affectedRows || 0;
+			const result = await this.driver.write(query.sql, query.values);
+			return result.affectedRows || 0;
 		} finally {
 			this.clear();
 		}
@@ -297,8 +299,8 @@ export default class Query extends Builder {
 		this.collection.delete = true;
 		try {
 			const query: ParseCondition = this.buildDelete(this.collection, this.collection.table || this.tables);
-			const rows = await this.connection.query<RowRecord>(query.sql, query.values);
-			return rows.affectedRows || 0;
+			const result = await this.driver.write(query.sql, query.values);
+			return result.affectedRows || 0;
 		} finally {
 			this.clear();
 		}
@@ -311,19 +313,32 @@ export default class Query extends Builder {
 		this.collection.insert = data;
 		try {
 			const query: ParseCondition = this.buildInsert(this.collection, this.tables);
-			const rows = await this.connection.query<RowRecord>(query.sql, query.values);
-			return { affectedRows: rows.affectedRows || 0, insertId: rows.insertId || 0 };
+			const result = await this.driver.write(query.sql, query.values);
+			return { affectedRows: result.affectedRows || 0, insertId: (result.insertId as number) || 0 };
 		} finally {
 			this.clear();
 		}
 	}
-	public async insertGetId(data: Insert | Array<Insert>): Promise<number> {
+	/**
+	 * 插入并返回自增 ID。
+	 * PostgreSQL 通过 RETURNING 获取，MySQL 使用 insertId。
+	 * @param data 插入数据
+	 * @param primaryKey 主键字段，默认 id
+	 */
+	public async insertGetId(data: Insert | Array<Insert>, primaryKey: string = "id"): Promise<number> {
 		if (isArray(data)) data = data[0]; //insertGetId 只取一个
+		this.collection.insert = data;
 		try {
+			if (this.dialect.supportsReturning) {
+				const query: ParseCondition = this.dialect.compileInsert(this.collection, this.tables, primaryKey);
+				const result = await this.driver.write(query.sql, query.values);
+				const row = result.rows?.[0];
+				return row ? row[primaryKey] : 0;
+			}
 			const res: RowRecord = await this.insert(data);
 			return res.insertId;
-		} catch (err) {
-			throw err;
+		} finally {
+			this.clear();
 		}
 	}
 	/**
@@ -562,44 +577,45 @@ export default class Query extends Builder {
 	}
 
 	/**
-	 * mysql.query
-	 * @param sql mysql语句
-	 * @returns Promise<{rows:any, fields:any}>
+	 * 原生查询
+	 * @param sql SQL 语句
+	 * @param values 参数化
+	 * @returns Promise<rows>
 	 */
 	public async query<T>(sql: string, values?:any[]): Promise<T> {
 		if(values === undefined) {
-			return await this.connection.query<T>(sql);
+			return await this.driver.query<T>(sql);
 		}else {
-			return await this.connection.query<T>(sql,values);
+			return await this.driver.query<T>(sql,values);
 		}
 	}
 
 	/**
-	 * mysql.exec
-	 * @param sql mysql语句
+	 * 原生预编译执行
+	 * @param sql SQL 语句
 	 * @param values 参数化
 	 * @returns
 	 */
 	public async exec<T>(sql: string, values?: any[]): Promise<T> {
 		if (values !== undefined) {
-			return await this.connection.execute<T>(sql, values);
+			return await this.driver.execute<T>(sql, values);
 		}
-		return await this.connection.execute<T>(sql);
+		return await this.driver.execute<T>(sql);
 	}
 	/**
 	 * @description 转换成转义后的语句
-	 * @param sql mysql查询语句
+	 * @param sql 查询语句
 	 * @param values 参数化转义
 	 * @returns 
 	 */
 	public transform(sql: string, values: any[]): string {
-		return this.connection.format(sql, values);
+		return this.driver.format(sql, values);
 	}
 	/**
 	 * 关闭当前实例的连接池
 	 */
 	public async close(): Promise<void> {
-		await this.connection.close();
+		await this.driver.close();
 	}
 	private clear() {
 		this.collection = {};

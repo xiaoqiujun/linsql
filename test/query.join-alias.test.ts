@@ -46,3 +46,39 @@ describe('Query join 与 alias', () => {
 		)
 	})
 })
+
+describe('Query join edge cases', () => {
+	it('非法 join 类型抛错', () => {
+		expect(() =>
+			createQuery().name('teacher').join('student b', 't_teacher.id = b.teacher_id', 'OUTER' as any).parse()
+		).toThrow("Invalid join type: 'OUTER'")
+	})
+
+	it('支持 FULL JOIN', () => {
+		expectSql(
+			createQuery().name('teacher').join('student b', 't_teacher.id = b.teacher_id', 'FULL'),
+			'SELECT * FROM t_teacher FULL JOIN t_student b ON t_teacher.id = b.teacher_id'
+		)
+	})
+
+	it('支持多个 JOIN', () => {
+		expectSql(
+			createQuery()
+				.name('teacher a')
+				.join('student b', 'a.id = b.teacher_id')
+				.join('class c', 'c.id = a.class_id', 'LEFT'),
+			'SELECT * FROM t_teacher AS a INNER JOIN t_student b ON a.id = b.teacher_id LEFT JOIN t_class c ON c.id = a.class_id'
+		)
+	})
+
+	it('join 不带别名', () => {
+		expectSql(
+			createQuery().name('teacher').join('student', 't_teacher.id = t_student.teacher_id'),
+			'SELECT * FROM t_teacher INNER JOIN t_student ON t_teacher.id = t_student.teacher_id'
+		)
+	})
+
+	it('表名包含多余空格时作为非法标识符抛错', () => {
+		expect(() => createQuery().name('teacher t extra').parse()).toThrow("Invalid table: 't_teacher t extra'")
+	})
+})

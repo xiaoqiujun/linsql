@@ -17,6 +17,6 @@
 		"esModuleInterop": true, // 模块导入方式
 		"declaration": true //生成.d.ts
 	},
-	"include": ["src/*"], // 需要编译的 ts 文件
+	"include": ["src/**/*"], // 需要编译的 ts 文件
 	"exclude": ["node_modules"] // 编译需要排除的文件目录
 }

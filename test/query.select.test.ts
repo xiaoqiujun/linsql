@@ -55,3 +55,44 @@ describe('Query select', () => {
 		expectSql(db.name('teacher'), 'SELECT * FROM teacher')
 	})
 })
+
+describe('Query select edge cases', () => {
+	it('field 为空或纯空白时回退为 *', () => {
+		expectSql(createQuery().name('teacher').field(''), 'SELECT * FROM t_teacher')
+		expectSql(createQuery().name('teacher').field('   '), 'SELECT * FROM t_teacher')
+	})
+
+	it('distinct(false) 不生成 DISTINCT', () => {
+		expectSql(createQuery().name('teacher').field('id').distinct(false), 'SELECT id FROM t_teacher')
+	})
+
+	it('group 空字符串被忽略，多字段去空白', () => {
+		expectSql(createQuery().name('teacher').group(''), 'SELECT * FROM t_teacher')
+		expectSql(createQuery().name('teacher').group(' id , username '), 'SELECT * FROM t_teacher GROUP BY `id`,`username`')
+	})
+
+	it('order 省略方向默认 ASC，点号字段逐段加引号', () => {
+		expectSql(createQuery().name('teacher').order('id'), 'SELECT * FROM t_teacher ORDER BY `id` ASC')
+		expectSql(createQuery().name('teacher').order('t.id DESC'), 'SELECT * FROM t_teacher ORDER BY `t`.`id` DESC')
+	})
+
+	it('order 非法格式或方向时抛错', () => {
+		expect(() => createQuery().name('teacher').order('id SIDEWAYS').parse()).toThrow("Invalid order: 'id SIDEWAYS'")
+		expect(() => createQuery().name('teacher').order({ id: 'UP' } as any).parse()).toThrow("Invalid order direction: 'UP'")
+	})
+
+	it('limit 非法值抛错，0 可正常使用', () => {
+		expect(() => createQuery().name('teacher').limit('1,2,3').parse()).toThrow("Invalid limit: '1,2,3'")
+		expect(() => createQuery().name('teacher').limit('abc').parse()).toThrow("Invalid limit: 'abc'")
+		expect(() => createQuery().name('teacher').limit(-1).parse()).toThrow("Invalid limit: '-1'")
+		expectSql(createQuery().name('teacher').limit(0), 'SELECT * FROM t_teacher LIMIT 0')
+	})
+
+	it('comment 中的换行被替换为空格', () => {
+		expectSql(createQuery().name('teacher').comment('a\nb\r\nc'), 'SELECT * FROM t_teacher ##a b c')
+	})
+
+	it('alias 字符串绑定当前表并影响 where 字段', () => {
+		expectSql(createQuery().table('t_teacher').alias('a').where('id', 1), 'SELECT * FROM t_teacher AS a WHERE a.id = ?', [1])
+	})
+})

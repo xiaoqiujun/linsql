@@ -12,7 +12,13 @@ export interface BaseDbOptions {
 	port?: number
 }
 
-export interface ConnectionOptions extends BaseDbOptions, BasePoolOptions {
+export type DriverName = 'mysql' | 'postgres' | 'mongo'
+
+/**
+ * MySQL 驱动配置（默认驱动）。
+ */
+export interface MysqlOptions extends BaseDbOptions, BasePoolOptions {
+	driver?: 'mysql'
 	charset?: string // 连接字符集
 	prefix?: string // 数据表前缀
 	connectTimeout?: number // 初次连接的超时时间
@@ -31,6 +37,55 @@ export interface ConnectionOptions extends BaseDbOptions, BasePoolOptions {
 	multipleStatements?: boolean
 	flags?: Array<string>
 	ssl?: string | object
+	allowPublicKeyRetrieval?: boolean // MySQL 8.0 caching_sha2_password 非 TLS 连接需开启
+}
+
+/**
+ * PostgreSQL 驱动配置。
+ */
+export interface PostgresOptions {
+	driver: 'postgres'
+	host: string
+	database: string
+	user: string
+	password: string
+	port?: number
+	prefix?: string // 数据表前缀
+	ssl?: boolean | object
+	max?: number // 连接池最大连接数
+	idleTimeoutMillis?: number
+	connectionTimeoutMillis?: number
+	applicationName?: string
+	schema?: string // search_path
+}
+
+/**
+ * MongoDB 驱动配置，仅提供原生透传能力。
+ */
+export interface MongoOptions {
+	driver: 'mongo'
+	uri?: string // 优先使用完整连接串
+	host?: string
+	port?: number
+	user?: string
+	password?: string
+	database: string
+	authSource?: string
+	options?: Record<string, unknown> // 透传给 MongoClient
+}
+
+/**
+ * 兼容旧版导出：默认 MySQL 配置。
+ */
+export type ConnectionOptions = MysqlOptions
+
+export type SqlConnectionOptions = MysqlOptions | PostgresOptions
+export type AnyConnectionOptions = SqlConnectionOptions | MongoOptions
+
+export type WriteResult = {
+	affectedRows: number
+	insertId?: number | string
+	rows?: any[]
 }
 
 export type ParseCondition = {

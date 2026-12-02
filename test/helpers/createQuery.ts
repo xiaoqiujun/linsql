@@ -1,4 +1,4 @@
-import Query from '../../src/Query'
+import Query from '../../src/core/Query'
 
 export function createQuery(prefix = 't_'): Query {
 	return new Query({

@@ -119,4 +119,72 @@ describe('Connection', () => {
 		expect(conn.format('id = ?', [1])).toBe('id = 1')
 		expect(formatMock).toHaveBeenCalledWith('id = ?', [1])
 	})
+
+	it('write 归一化 OkPacket 的 affectedRows/insertId', async () => {
+		const pool = makePool()
+		pool.query.mockResolvedValue([{ affectedRows: 2, insertId: 5 }, []])
+		createPoolMock.mockReturnValue(pool)
+		const conn = new Connection(config)
+
+		await expect(conn.write('INSERT INTO t (a) VALUES ?', [[['a']]])).resolves.toEqual({
+			affectedRows: 2,
+			insertId: 5,
+			rows: undefined,
+		})
+		expect(pool.query).toHaveBeenCalledWith('INSERT INTO t (a) VALUES ?', [[['a']]])
+	})
+
+	it('write 查询语句时保留 rows 且 affectedRows 为 0', async () => {
+		const pool = makePool()
+		pool.query.mockResolvedValue([[{ id: 1 }], []])
+		createPoolMock.mockReturnValue(pool)
+		const conn = new Connection(config)
+
+		await expect(conn.write('SELECT 1')).resolves.toEqual({ affectedRows: 0, insertId: undefined, rows: [{ id: 1 }] })
+	})
+
+	it('getConnection 透传 mysql2 连接', async () => {
+		const pool = makePool()
+		const connection = { id: 1 }
+		pool.getConnection.mockResolvedValue(connection)
+		createPoolMock.mockReturnValue(pool)
+		const conn = new Connection(config)
+
+		await expect(conn.getConnection()).resolves.toBe(connection)
+		expect(pool.getConnection).toHaveBeenCalledTimes(1)
+	})
+
+	it('透传 allowPublicKeyRetrieval', () => {
+		createPoolMock.mockReturnValue(makePool())
+		new Connection({ ...config, allowPublicKeyRetrieval: true })
+
+		expect(createPoolMock.mock.calls[0][0]).toMatchObject({ allowPublicKeyRetrieval: true })
+	})
+})
+
+describe('Connection edge cases', () => {
+	beforeEach(() => {
+		createPoolMock.mockReset()
+		formatMock.mockReset()
+	})
+
+	it('query 传入空数组时保留空参数', async () => {
+		const pool = makePool()
+		pool.query.mockResolvedValue([[], []])
+		createPoolMock.mockReturnValue(pool)
+		const conn = new Connection(config)
+
+		await expect(conn.query('SELECT 1', [])).resolves.toEqual([])
+		expect(pool.query).toHaveBeenCalledWith('SELECT 1', [])
+	})
+
+	it('execute 不传参数时只传 sql', async () => {
+		const pool = makePool()
+		pool.execute.mockResolvedValue([{ affectedRows: 1 }, []])
+		createPoolMock.mockReturnValue(pool)
+		const conn = new Connection(config)
+
+		await expect(conn.execute('UPDATE t SET a = 1')).resolves.toEqual({ affectedRows: 1 })
+		expect(pool.execute).toHaveBeenCalledWith('UPDATE t SET a = 1')
+	})
 })
