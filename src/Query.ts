@@ -13,7 +13,8 @@ import Builder, {
 	WhereOption,
 	WhereQuery,
 } from "./Builder";
-import Db, { ConnectionOptions, ParseCondition } from "./Db";
+import Connection from "./Connection";
+import type { ConnectionOptions, ParseCondition } from "./types";
 import { empty, isArray, isBool, isInt, isObj, isPrimitive, isStr, toKeys, toUpperCase } from "./utils";
 
 export type RowRecord = {
@@ -23,7 +24,7 @@ export type RowRecord = {
 
 export default class Query extends Builder {
 	// // 数据库Connection对象实例
-	private static connection: Db;
+	private connection: Connection;
 	// 当前数据表前缀
 	private prefix: string = "";
 
@@ -37,9 +38,9 @@ export default class Query extends Builder {
 
 	constructor(config: ConnectionOptions) {
 		super();
-		this.prefix = config.prefix || ""; //保存前缀
-		delete config.prefix; //删掉前缀
-		Query.connection = Db.connect(config);
+		const { prefix, ...options } = config;
+		this.prefix = prefix || ""; //保存前缀
+		this.connection = new Connection(options);
 	}
 
 	/**
@@ -247,7 +248,7 @@ export default class Query extends Builder {
 		this.collection.select = true;
 		this.collection.limit = 1;
 		const query: ParseCondition = this.buildQuery(this.collection);
-		const [rows]:[T] = await Query.connection.query(query.sql, query.values);
+		const [rows]:[T] = await this.connection.query(query.sql, query.values);
 		this.clear();
 		return rows;
 	}
@@ -257,7 +258,7 @@ export default class Query extends Builder {
 	public async select<T extends object[]>(): Promise<T> {
 		this.collection.select = true;
 		const query: ParseCondition = this.buildQuery(this.collection);
-		const rows:T = await Query.connection.query(query.sql, query.values);
+		const rows:T = await this.connection.query(query.sql, query.values);
 		this.clear();
 		return rows;
 	}
@@ -275,7 +276,7 @@ export default class Query extends Builder {
 	public async update(field: Update): Promise<number> {
 		this.collection.update = field;
 		const query: ParseCondition = this.buildUpdate(this.collection, this.tables);
-		const rows:RowRecord = await Query.connection.query(query.sql, query.values);
+		const rows:RowRecord = await this.connection.query(query.sql, query.values);
 		this.clear();
 		return rows.affectedRows || 0;
 	}
@@ -286,7 +287,7 @@ export default class Query extends Builder {
 	public async delete(): Promise<number> {
 		this.collection.delete = true;
 		const query: ParseCondition = this.buildDelete(this.collection, this.tables);
-		const rows:RowRecord = await Query.connection.query(query.sql, query.values);
+		const rows:RowRecord = await this.connection.query(query.sql, query.values);
 		this.clear();
 		return rows.affectedRows || 0;
 	}
@@ -297,7 +298,7 @@ export default class Query extends Builder {
 	public async insert(data: Insert | Array<Insert>): Promise<RowRecord> {
 		this.collection.insert = data;
 		const query: ParseCondition = this.buildInsert(this.collection, this.tables);
-		const rows:RowRecord = await Query.connection.query(query.sql, query.values);
+		const rows:RowRecord = await this.connection.query(query.sql, query.values);
 		this.clear();
 		return { affectedRows: rows.affectedRows || 0, insertId: rows.insertId || 0 };
 	}
@@ -538,9 +539,9 @@ export default class Query extends Builder {
 	 */
 	public async query<T>(sql: string, values?:any[]): Promise<T> {
 		if(values === undefined) {
-			return await Query.connection.query<T>(sql);
+			return await this.connection.query<T>(sql);
 		}else {
-			return await Query.connection.query<T>(sql,values);
+			return await this.connection.query<T>(sql,values);
 		}
 	}
 
@@ -552,9 +553,9 @@ export default class Query extends Builder {
 	 */
 	public async exec<T>(sql: string, values?: any[]): Promise<T> {
 		if (values !== undefined) {
-			return await Query.connection.exec<T>(sql, values);
+			return await this.connection.execute<T>(sql, values);
 		}
-		return await Query.connection.exec<T>(sql);
+		return await this.connection.execute<T>(sql);
 	}
 	/**
 	 * @description 转换成转义后的语句
@@ -563,10 +564,13 @@ export default class Query extends Builder {
 	 * @returns 
 	 */
 	public transform(sql: string, values: any[]): string {
-		return Query.connection.format({
-			sql,
-			values,
-		});
+		return this.connection.format(sql, values);
+	}
+	/**
+	 * 关闭当前实例的连接池
+	 */
+	public async close(): Promise<void> {
+		await this.connection.close();
 	}
 	private clear() {
 		this.collection = {};

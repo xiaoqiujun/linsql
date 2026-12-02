@@ -9,7 +9,7 @@ import {
     empty,
 	isStr
 } from './utils'
-import {ParseCondition} from './Db';
+import {ParseCondition} from './types';
 export type JoinType = 'INNER' | 'LEFT' | 'RIGHT' | 'FULL'
 export type OrderType = "DESC" | "ASC"
 export type Logic = 'AND' | 'OR'

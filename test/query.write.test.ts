@@ -1,4 +1,4 @@
-import Db from '../src/Db'
+import Connection from '../src/Connection'
 import { createQuery } from './helpers/createQuery'
 
 describe('Query write', () => {
@@ -7,7 +7,7 @@ describe('Query write', () => {
 	})
 
 	it('update 生成 SET 与 WHERE', async () => {
-		const spy = jest.spyOn(Db.prototype as any, 'query').mockResolvedValue({ affectedRows: 1 })
+		const spy = jest.spyOn(Connection.prototype as any, 'query').mockResolvedValue({ affectedRows: 1 })
 		const db = createQuery()
 		const result = await db.name('teacher').where('id', 1).update({ username: 'b' })
 
@@ -16,7 +16,7 @@ describe('Query write', () => {
 	})
 
 	it('insert 单条数据', async () => {
-		const spy = jest.spyOn(Db.prototype as any, 'query').mockResolvedValue({ affectedRows: 1, insertId: 3 })
+		const spy = jest.spyOn(Connection.prototype as any, 'query').mockResolvedValue({ affectedRows: 1, insertId: 3 })
 		const db = createQuery()
 		const result = await db.name('teacher').insert({ username: 'a' })
 
@@ -25,7 +25,7 @@ describe('Query write', () => {
 	})
 
 	it('insert 批量数据', async () => {
-		const spy = jest.spyOn(Db.prototype as any, 'query').mockResolvedValue({ affectedRows: 2, insertId: 1 })
+		const spy = jest.spyOn(Connection.prototype as any, 'query').mockResolvedValue({ affectedRows: 2, insertId: 1 })
 		const db = createQuery()
 		await db.name('teacher').insert([{ username: 'a' }, { username: 'b' }])
 
@@ -33,13 +33,13 @@ describe('Query write', () => {
 	})
 
 	it('insertGetId 返回 insertId', async () => {
-		jest.spyOn(Db.prototype as any, 'query').mockResolvedValue({ affectedRows: 1, insertId: 7 })
+		jest.spyOn(Connection.prototype as any, 'query').mockResolvedValue({ affectedRows: 1, insertId: 7 })
 		const db = createQuery()
 		await expect(db.name('teacher').insertGetId({ username: 'a' })).resolves.toBe(7)
 	})
 
 	it('delete 生成 WHERE', async () => {
-		const spy = jest.spyOn(Db.prototype as any, 'query').mockResolvedValue({ affectedRows: 1 })
+		const spy = jest.spyOn(Connection.prototype as any, 'query').mockResolvedValue({ affectedRows: 1 })
 		const db = createQuery()
 		const result = await db.name('teacher').where('id', 1).delete()
 
@@ -48,7 +48,7 @@ describe('Query write', () => {
 	})
 
 	it('find 只取第一条并清理状态', async () => {
-		const spy = jest.spyOn(Db.prototype as any, 'query').mockResolvedValue([{ id: 1 }])
+		const spy = jest.spyOn(Connection.prototype as any, 'query').mockResolvedValue([{ id: 1 }])
 		const db = createQuery()
 		const row = await db.name('teacher').where('id', 1).find()
 
@@ -58,7 +58,7 @@ describe('Query write', () => {
 	})
 
 	it('select 返回多行并清理状态', async () => {
-		jest.spyOn(Db.prototype as any, 'query').mockResolvedValue([{ id: 1 }, { id: 2 }])
+		jest.spyOn(Connection.prototype as any, 'query').mockResolvedValue([{ id: 1 }, { id: 2 }])
 		const db = createQuery()
 		const rows = await db.name('teacher').where('id', 1).select()
 

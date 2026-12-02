@@ -1,4 +1,4 @@
-import Db from '../src/Db'
+import Connection from '../src/Connection'
 import { createQuery } from './helpers/createQuery'
 
 describe('Query executor', () => {
@@ -7,7 +7,7 @@ describe('Query executor', () => {
 	})
 
 	it('query 透传 sql 与 values', async () => {
-		const spy = jest.spyOn(Db.prototype as any, 'query').mockResolvedValue([])
+		const spy = jest.spyOn(Connection.prototype as any, 'query').mockResolvedValue([])
 		const db = createQuery()
 
 		await db.query('SELECT 1')
@@ -18,7 +18,7 @@ describe('Query executor', () => {
 	})
 
 	it('exec 透传 sql 与 values', async () => {
-		const spy = jest.spyOn(Db.prototype as any, 'exec').mockResolvedValue([])
+		const spy = jest.spyOn(Connection.prototype as any, 'execute').mockResolvedValue([])
 		const db = createQuery()
 
 		await db.exec('SELECT 1')
@@ -34,7 +34,7 @@ describe('Query executor', () => {
 	})
 
 	it('查询失败时向调用方抛出错误', async () => {
-		jest.spyOn(Db.prototype as any, 'query').mockRejectedValue(new Error('boom'))
+		jest.spyOn(Connection.prototype as any, 'query').mockRejectedValue(new Error('boom'))
 		const db = createQuery()
 
 		await expect(db.name('teacher').where('id', 1).select()).rejects.toThrow('boom')

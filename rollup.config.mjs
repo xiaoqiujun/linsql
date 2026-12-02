@@ -20,6 +20,11 @@ const banner =
 	" * Released under the MIT License.\n" +
 	" */";
 
+const externalDeps = [
+	...Object.keys(dependencies || {}),
+	...Object.keys(peerDependencies || {}),
+];
+
 export default {
 	input: "./src/index.ts",
 	output: {
@@ -30,10 +35,8 @@ export default {
 		exports: "named",
 		banner,
 	},
-	external: [ // 需要配置这个，否则会报 Unresolved dependencies 相关错误
-		...Object.keys(dependencies || {}),
-		...Object.keys(peerDependencies || {}),
-	],
+	// 依赖及其子路径（如 mysql2/promise）都保持 external
+	external: (id) => externalDeps.some((dep) => id === dep || id.startsWith(`${dep}/`)),
 	plugins: [
 		// 打包插件
 		nodeResolve(),

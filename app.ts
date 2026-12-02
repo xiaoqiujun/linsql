@@ -1,8 +1,10 @@
-import Db from './src/Db';
-const connect = Db.connect({
-    host: 'localhost',
-    user: 'root',
-    password: 'root',
-    database: 'school',
+import linsql from './src'
+
+const db = linsql.connect({
+	host: 'localhost',
+	user: 'root',
+	password: 'root',
+	database: 'school',
 })
-connect.query('SELECT * FROM sc_admin')
+
+db.query('SELECT * FROM sc_admin')
