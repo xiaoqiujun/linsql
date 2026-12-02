@@ -19,6 +19,15 @@ npm install --save linsql
 ```
 
 
+## Upgrading to 0.2.0
+
+Version 0.2.0 contains breaking changes. See [CHANGELOG.md](CHANGELOG.md) for the full list.
+
+- Use `linsql.create(config)` for an independent instance, and call `db.close()` on shutdown
+- `find()` returns `null` when no row matches
+- `update()` / `delete()` throw without a `WHERE` condition
+- Node.js 18+ and `mysql2` 3.x are required
+
 ## Introduction
 
 

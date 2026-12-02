@@ -19,6 +19,15 @@ npm install --save linsql
 ```
 
 
+## 升级到 0.2.0
+
+0.2.0 包含破坏性变更，完整列表见 [CHANGELOG.md](CHANGELOG.md)。
+
+- 使用 `linsql.create(config)` 创建独立实例，服务关闭时调用 `db.close()`
+- `find()` 无匹配结果时返回 `null`
+- `update()` / `delete()` 缺少 `WHERE` 条件时直接抛错
+- 要求 Node.js 18+ 与 `mysql2` 3.x
+
 ## Introduction
 
 
