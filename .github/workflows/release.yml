@@ -30,8 +30,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           # Trusted Publishing 要求 npm >= 11.5.1、Node >= 22.14
+          # 不要设置 registry-url：setup-node 会写入占位 NODE_AUTH_TOKEN，OIDC 失败时掩盖真实错误
           node-version: 24
-          registry-url: https://registry.npmjs.org
           cache: npm
 
       - name: Resolve version
@@ -96,4 +96,4 @@ jobs:
 
       - name: Publish to npm
         if: steps.published.outputs.published == 'false'
-        run: npm publish --provenance --access public --tag ${{ steps.dist-tag.outputs.tag }}
+        run: npm publish --provenance --access public --tag ${{ steps.dist-tag.outputs.tag }} --loglevel verbose
