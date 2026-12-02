@@ -43,12 +43,12 @@ describe('Query where', () => {
 		expectSql(
 			createQuery().name('teacher').where('id', 'between', [1, 4] as any),
 			'SELECT * FROM t_teacher WHERE `id` BETWEEN ? AND ?',
-			[[1], [4]]
+			[1, 4]
 		)
 		expectSql(
 			createQuery().name('teacher').where('id', 'not between', [1, 4] as any),
 			'SELECT * FROM t_teacher WHERE `id` NOT BETWEEN ? AND ?',
-			[[1], [4]]
+			[1, 4]
 		)
 	})
 
@@ -60,5 +60,33 @@ describe('Query where', () => {
 	it('表别名下的字段', () => {
 		const db = createQuery()
 		expectSql(db.name('teacher t').where('t.id', 1), 'SELECT * FROM t_teacher AS t WHERE t.id = ?', [1])
+	})
+
+	it('运算符别名转换为符号', () => {
+		expectSql(createQuery().name('teacher').where('id', 'eq', 1), 'SELECT * FROM t_teacher WHERE `id` = ?', [1])
+		expectSql(createQuery().name('teacher').where('id', 'gt', 1), 'SELECT * FROM t_teacher WHERE `id` > ?', [1])
+		expectSql(createQuery().name('teacher').where('id', 'neq', 1), 'SELECT * FROM t_teacher WHERE `id` <> ?', [1])
+	})
+
+	it('对象数组形式支持运算符', () => {
+		expectSql(createQuery().name('teacher').where({ id: ['>', 1] }), 'SELECT * FROM t_teacher WHERE `id` > ?', [1])
+	})
+
+	it('同一字段多个条件', () => {
+		expectSql(
+			createQuery().name('teacher').where({ id: [['>', 1], ['<', 10]] }),
+			'SELECT * FROM t_teacher WHERE (`id` > ? AND `id` < ?)',
+			[1, 10]
+		)
+		expectSql(
+			createQuery().name('teacher').where({ id: [['>', 1], 'or', ['<', 10]] }),
+			'SELECT * FROM t_teacher WHERE (`id` > ? OR `id` < ?)',
+			[1, 10]
+		)
+	})
+
+	it('whereOr 串联生成 OR', () => {
+		const db = createQuery()
+		expectSql(db.name('teacher').where('id', 1).whereOr('id', 2), 'SELECT * FROM t_teacher WHERE `id` = ? OR `id` = ?', [1, 2])
 	})
 })

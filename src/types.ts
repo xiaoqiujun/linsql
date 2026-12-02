@@ -37,3 +37,47 @@ export type ParseCondition = {
 	sql: string
 	values: any[]
 }
+
+export type JoinType = 'INNER' | 'LEFT' | 'RIGHT' | 'FULL'
+export type OrderType = 'DESC' | 'ASC'
+export type Logic = 'AND' | 'OR'
+export type Table = string
+export type Alias = Record<string, string>
+export type Connection = string
+export type Join = Record<Table, [Connection, JoinType]>
+export type Field = string
+export type Limit = string | number
+export type Group = string
+export type Direction = boolean
+export type Comment = string
+export type Order = Record<Field, OrderType>
+export type Update = Record<string, any>
+export type Insert = Record<string, any>
+export type WhereQuery = string | number | Array<any> | Array<Array<any>>
+
+export type WhereOption = {
+	field: string[] //查询的字段
+	operator: Record<string, string[]> //表达式
+	condition: Record<string, any> //查询条件
+	link: Record<string, string[]> //连接符 AND OR
+	query: string[] //同个字段多条件查询
+	table?: string //选择的表
+}
+
+export type QueryCollection = {
+	table: Array<Table>
+	alias: Alias
+	where: Array<WhereOption>
+	field: Field
+	limit: Limit
+	group: Group
+	distinct: Direction
+	join: Join
+	order: Order | string
+	select: boolean
+	delete: boolean
+	comment: Comment
+	update: Update
+	insert: Insert | Array<Insert>
+	link: string[]
+}

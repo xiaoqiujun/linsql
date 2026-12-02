@@ -29,6 +29,14 @@ describe('Query join 与 alias', () => {
 		)
 	})
 
+	it('join 已带前缀的表名', () => {
+		const db = createQuery()
+		expectSql(
+			db.name('teacher a').join('t_student b', 'a.id = b.teacher_id'),
+			'SELECT * FROM t_teacher AS a INNER JOIN t_student b ON a.id = b.teacher_id'
+		)
+	})
+
 	it('join 后 where 使用主表别名', () => {
 		const db = createQuery()
 		expectSql(

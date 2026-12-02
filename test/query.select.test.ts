@@ -29,6 +29,11 @@ describe('Query select', () => {
 		)
 	})
 
+	it('order 字符串形式', () => {
+		const db = createQuery()
+		expectSql(db.name('teacher').order('id DESC, username ASC'), 'SELECT * FROM t_teacher ORDER BY `id` DESC,`username` ASC')
+	})
+
 	it('limit 支持字符串与数字', () => {
 		expectSql(createQuery().name('teacher').limit('1,5'), 'SELECT * FROM t_teacher LIMIT 1,5')
 		expectSql(createQuery().name('teacher').limit(1, 5), 'SELECT * FROM t_teacher LIMIT 1,5')

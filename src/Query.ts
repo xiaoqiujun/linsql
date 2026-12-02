@@ -203,20 +203,17 @@ export default class Query extends Builder {
 	 * join("table1 a", "a.name = table2.name", "LEFT")
 	 */
 	public join(table: Table, condition: string, joinType: JoinType = "INNER"): Query {
-		let split: string[] = table.split(/\s+/); //获取表
-		let prefix: string[] = split[0].split(this.prefix); //前缀
-		let alias: Alias = this.collection.alias || {};
-		let join: Join = this.collection.join || {};
-		let name: Table = "";
-		if (prefix.length === 1) {
-			//没有表前缀
-			name = `${this.prefix}${split[0]}`; //加上前缀
-		}
-		if (split[1]) {
+		const split: string[] = table.split(/\s+/);
+		const [name, aliasName] = split;
+		const hasPrefix = this.prefix ? name.startsWith(this.prefix) : false;
+		const tableName = hasPrefix ? name : `${this.prefix}${name}`;
+		const alias: Alias = this.collection.alias || {};
+		const join: Join = this.collection.join || {};
+		if (aliasName) {
 			//有别名才分配	之前别名配置会被后续调用的覆盖
-			alias[split[1]] = name;
+			alias[aliasName] = tableName;
 		}
-		join[name] = [condition, joinType];
+		join[tableName] = [condition, joinType];
 		this.collection.alias = alias;
 		this.collection.join = join;
 		return this;
@@ -227,7 +224,7 @@ export default class Query extends Builder {
 	 * @param orders 对操作的字段结果排序
 	 * order({'username':'ASC'})
 	 */
-	public order(order: Record<Field, OrderType>): Query {
+	public order(order: Order | string): Query {
 		this.collection.order = order;
 		return this;
 	}
@@ -369,10 +366,15 @@ export default class Query extends Builder {
 				wheres.query = query;
 			} else {
 				wheres.field.push(fields); //把字段保存起来
-				let _operator: string = condition === undefined ? "=" : (operator as string);
-				let _connection = condition === undefined ? operator : condition;
-				wheres.operator[fields] = (wheres.operator[fields] || []).concat(_operator);
-				wheres.condition[fields] = (wheres.condition[fields] || []).concat(_connection);
+				const unary = condition === undefined && ["null", "not null"].includes(String(operator).toLowerCase());
+				const _operator: string = unary ? String(operator) : condition === undefined ? "=" : (operator as string);
+				if (!wheres.operator[fields]) wheres.operator[fields] = [];
+				wheres.operator[fields].push(_operator);
+				if (!unary) {
+					const _connection = condition === undefined ? operator : condition;
+					if (!wheres.condition[fields]) wheres.condition[fields] = [];
+					wheres.condition[fields].push(_connection);
+				}
 			}
 		} else if (isObj(fields)) {
 			//复杂形式 where({id:['>', 1]})
@@ -392,39 +394,38 @@ export default class Query extends Builder {
 				let value: WhereQuery = fields[field];
 				wheres.field.push(field);
 				if (isStr(value) || isInt(value) || isBool(value)) value = [value]; //如果是基础类型 就把字符串转化成[]
-				if (isArray(value) && Array<any>(value).length) {
+				if (isArray(value)) {
+					const valueArray = value as Array<any>;
+					if (!valueArray.length) return;
 					//值为数组
 					if (empty(wheres.operator[field]) || !isArray(wheres.operator[field])) wheres.operator[field] = [];
 					if (empty(wheres.condition[field]) || !isArray(wheres.condition[field])) wheres.condition[field] = [];
 					if (empty(wheres.link[field]) || !isArray(wheres.link[field])) wheres.link[field] = [];
-					switch (Array<any>(value).length) {
+					switch (valueArray.length) {
 						case 1: //如果长度为1的数组 ['标题']
 							wheres.operator[field].push("="); //表达式默认 =
-							wheres.condition[field].push(value[0]);
+							wheres.condition[field].push(valueArray[0]);
 							break;
 						case 2: //长度为2的情况有两种
-							if (isArray(value[0]) && isArray(value[1])) {
+							if (isArray(valueArray[0]) && isArray(valueArray[1])) {
 								//二维数组情况下 即是多个查询条件 [['like', 'JS%'], ['like', '%JS']]
-								(value as []).forEach((v) => {
-									let oper: string = toUpperCase(v[0]);
-									wheres.operator[field].push(oper); //追加表达式
+								valueArray.forEach((v) => {
+									wheres.operator[field].push(toUpperCase(v[0])); //追加表达式
 									wheres.condition[field].push(v[1]);
 								});
 								wheres.link[field].push("AND"); //追加一个 AND 语句  因为有多个查询条件
-							} else if (isPrimitive(value[0]) && isPrimitive(value[1])) {
+							} else if (isPrimitive(valueArray[0]) && isPrimitive(valueArray[1])) {
 								//如果两个不是数组      ['>', 1]
-								let oper: string = toUpperCase(value[0]);
-								wheres.operator[field].push(oper); //追加表达式
-								wheres.condition[field].push(value[1]);
+								wheres.operator[field].push(toUpperCase(valueArray[0])); //追加表达式
+								wheres.condition[field].push(valueArray[1]);
 							}
 							break;
 						case 3: //长度为3的情况下 [['like', 'JS%'], 'and', ['like', '%JS']]
-							if (isArray(value[0]) && isArray(value[2]) && isStr(value[1])) {
+							if (isArray(valueArray[0]) && isArray(valueArray[2]) && isStr(valueArray[1])) {
 								//中间一个是and或者or运算
-								Array<any>(value).forEach((v) => {
+								valueArray.forEach((v) => {
 									if (!isStr(v)) {
-										let oper: string = toUpperCase(v[0]);
-										wheres.operator[field].push(oper); //追加表达式
+										wheres.operator[field].push(toUpperCase(v[0])); //追加表达式
 										wheres.condition[field].push(v[1]);
 									} else {
 										wheres.link[field].push(toUpperCase(v)); //追加 OR AND

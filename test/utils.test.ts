@@ -16,6 +16,8 @@ describe('utils', () => {
 	it('isArray', () => {
 		expect(isArray([])).toBe(true)
 		expect(isArray({})).toBe(false)
+		expect(isArray(null)).toBe(false)
+		expect(isArray(undefined)).toBe(false)
 	})
 
 	it('empty 只把 undefined/null/空字符串视为空', () => {
