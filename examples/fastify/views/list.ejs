@@ -1,0 +1,44 @@
+<%- include('partials/header', { title: title }) %>
+<div class="toolbar">
+	<div>
+		<h1><%= resource.title %>列表</h1>
+		<p class="lead"><%= resource.description %></p>
+	</div>
+	<a class="button" href="/<%= resource.key %>/new">新增<%= resource.title %></a>
+</div>
+<%- include('partials/sql-panel', { code: code, preview: preview }) %>
+<div class="card">
+	<% if (rows.length === 0) { %>
+		<p class="empty">暂无数据</p>
+	<% } else { %>
+		<table>
+			<thead>
+				<tr>
+					<% columns.forEach(function (column) { %>
+						<th><%= column %></th>
+					<% }) %>
+					<th>操作</th>
+				</tr>
+			</thead>
+			<tbody>
+				<% rows.forEach(function (row) { %>
+					<tr>
+						<% row.cells.forEach(function (cell) { %>
+							<td><%= cell %></td>
+						<% }) %>
+						<td>
+							<div class="actions">
+								<a href="/<%= resource.key %>/<%= row.id %>">详情</a>
+								<a href="/<%= resource.key %>/<%= row.id %>/edit">编辑</a>
+								<form method="post" action="/<%= resource.key %>/<%= row.id %>/delete" onsubmit="return confirm('确定删除这条记录吗？');">
+									<button class="link-button" type="submit">删除</button>
+								</form>
+							</div>
+						</td>
+					</tr>
+				<% }) %>
+			</tbody>
+		</table>
+	<% } %>
+</div>
+<%- include('partials/footer') %>

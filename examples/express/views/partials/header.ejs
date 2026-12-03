@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title><%= title %> · linsql 示例</title>
+	<style>
+		* { box-sizing: border-box; }
+		body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; color: #1f2933; background: #f5f7fa; }
+		header { background: #1f2933; color: #fff; padding: 0 24px; }
+		header .inner { max-width: 1080px; margin: 0 auto; display: flex; align-items: center; gap: 24px; height: 56px; }
+		header strong { font-size: 16px; white-space: nowrap; }
+		header nav { display: flex; flex-wrap: wrap; gap: 16px; }
+		header a { color: #cbd2d9; text-decoration: none; font-size: 14px; }
+		header a:hover { color: #fff; }
+		main { max-width: 1080px; margin: 0 auto; padding: 24px; }
+		h1 { font-size: 22px; margin: 0 0 8px; }
+		p.lead { margin: 0 0 18px; color: #616e7c; }
+		.card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); margin-bottom: 20px; }
+		.card h2 { font-size: 16px; margin: 0 0 12px; }
+		table { width: 100%; border-collapse: collapse; font-size: 14px; }
+		th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e4e7eb; }
+		th { background: #f0f4f8; font-weight: 600; color: #52606d; }
+		tr:last-child td { border-bottom: none; }
+		.toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+		.toolbar .lead { margin: 4px 0 0; }
+		.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+		.actions a, .actions button { font-size: 13px; }
+		.actions a { color: #2563eb; text-decoration: none; }
+		.actions a.button { color: #fff; }
+		.actions a.button.secondary { color: #323f4b; }
+		.actions form { display: inline; margin: 0; }
+		.link-button { background: none; border: none; padding: 0; color: #a61b1b; cursor: pointer; font-size: 13px; }
+		.link-button:hover { background: none; text-decoration: underline; }
+		.button { display: inline-block; padding: 8px 16px; border-radius: 6px; background: #2563eb; color: #fff; text-decoration: none; font-size: 14px; white-space: nowrap; }
+		.button:hover { background: #1d4ed8; }
+		.button.secondary { background: #e4e7eb; color: #323f4b; }
+		.button.secondary:hover { background: #cbd2d9; }
+		.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #e4e7eb; color: #323f4b; }
+		form.stacked { display: grid; gap: 14px; max-width: 520px; }
+		form.stacked label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #616e7c; }
+		input, select { padding: 7px 10px; border: 1px solid #cbd2d9; border-radius: 6px; font-size: 14px; }
+		form.stacked input, form.stacked select { padding: 8px 10px; }
+		button { padding: 8px 16px; border: none; border-radius: 6px; background: #2563eb; color: #fff; font-size: 14px; cursor: pointer; }
+		button:hover { background: #1d4ed8; }
+		.required { color: #a61b1b; }
+		.notice { background: #e3f9e5; border: 1px solid #a8e0b0; color: #207227; padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }
+		.errors { background: #ffe3e3; border: 1px solid #f5aeae; color: #a61b1b; padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }
+		.errors ul { margin: 0; padding-left: 18px; }
+		.empty { color: #9aa5b1; padding: 16px 0; }
+		.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+		.grid .card { margin: 0; }
+		.grid h2 { font-size: 16px; margin: 0 0 6px; }
+		.grid p { margin: 0 0 12px; color: #616e7c; font-size: 14px; }
+		.grid a, main p a { color: #2563eb; text-decoration: none; font-size: 14px; }
+		pre.code { margin: 0 0 12px; padding: 14px 16px; background: #0f172a; color: #e2e8f0; border-radius: 6px; overflow-x: auto; font-size: 13px; line-height: 1.6; }
+		pre.code:last-child { margin-bottom: 0; }
+		.panel-label { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #7b8794; margin: 0 0 8px; }
+		.params { margin: 0; padding: 10px 14px; background: #f0f4f8; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; color: #323f4b; overflow-x: auto; }
+		footer { max-width: 1080px; margin: 0 auto; padding: 0 24px 32px; color: #9aa5b1; font-size: 12px; }
+	</style>
+</head>
+<body>
+<header>
+	<div class="inner">
+		<strong>linsql · Express</strong>
+		<nav>
+			<a href="/">首页</a>
+			<a href="/teachers">教师</a>
+			<a href="/students">学生</a>
+			<a href="/classes">班级</a>
+			<a href="/courses">课程</a>
+			<a href="/queries/complex">关联查询</a>
+			<a href="/queries/stats">分组聚合</a>
+		</nav>
+	</div>
+</header>
+<main>

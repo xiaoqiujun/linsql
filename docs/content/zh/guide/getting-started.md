@@ -1,6 +1,6 @@
 # 快速开始
 
-linsql 使用 TypeScript 封装了 [node-mysql](https://github.com/mysqljs/mysql) 的常用操作，提供类似 ThinkPHP 查询器的链式查询 API。
+linsql 使用 TypeScript 封装了 [node-mysql](https://github.com/mysqljs/mysql) 的常用操作，提供链式调用与完整类型定义的 SQL 查询 API。
 
 ## 环境要求
 

@@ -1,0 +1,23 @@
+<%- include('partials/header', { title: '首页' }) %>
+<h1>linsql + Express 示例</h1>
+<p class="lead">覆盖完整增删改查与复杂查询，数据来自 <code>examples/sql/schema.sql</code> 初始化的 <code>linsql_demo</code> 数据库。每个页面都会展示对应的 linsql 链式调用、生成的 SQL 与执行结果。</p>
+<div class="grid">
+	<% resources.forEach(function (resource) { %>
+		<div class="card">
+			<h2><%= resource.title %></h2>
+			<p><%= resource.description %></p>
+			<a href="/<%= resource.key %>">查看列表 →</a>
+		</div>
+	<% }) %>
+	<div class="card">
+		<h2>关联查询</h2>
+		<p>多表 JOIN、between 与同字段 OR 条件。</p>
+		<a href="/queries/complex">查看页面 →</a>
+	</div>
+	<div class="card">
+		<h2>分组聚合</h2>
+		<p>JOIN 后按班级统计 COUNT / AVG / MAX。</p>
+		<a href="/queries/stats">查看页面 →</a>
+	</div>
+</div>
+<%- include('partials/footer') %>

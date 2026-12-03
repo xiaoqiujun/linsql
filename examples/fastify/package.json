@@ -1,0 +1,29 @@
+{
+	"name": "linsql-example-fastify",
+	"version": "0.0.0",
+	"private": true,
+	"description": "linsql + Fastify 使用示例",
+	"scripts": {
+		"dev": "tsx watch src/index.ts",
+		"start": "tsx src/index.ts",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@fastify/formbody": "^7.4.0",
+		"@fastify/view": "^8.2.0",
+		"dotenv": "^16.4.7",
+		"ejs": "^3.1.10",
+		"fastify": "^4.28.1",
+		"fastify-plugin": "^4.5.1",
+		"linsql": "^0.2.0"
+	},
+	"devDependencies": {
+		"@types/ejs": "^3.1.5",
+		"@types/node": "^18.19.130",
+		"tsx": "^4.19.2",
+		"typescript": "^5.9.3"
+	},
+	"engines": {
+		"node": ">=18"
+	}
+}

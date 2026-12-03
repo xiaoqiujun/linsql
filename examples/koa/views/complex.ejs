@@ -1,0 +1,33 @@
+<%- include('partials/header', { title: '关联查询' }) %>
+<h1>关联查询</h1>
+<p class="lead">teacher LEFT JOIN student + INNER JOIN class，包含 between 与同字段 OR 条件。</p>
+<%- include('partials/sql-panel', { code: code, preview: preview }) %>
+<div class="card">
+	<% if (rows.length === 0) { %>
+		<p class="empty">暂无数据</p>
+	<% } else { %>
+		<table>
+			<thead>
+				<tr>
+					<th>教师 ID</th>
+					<th>教师</th>
+					<th>学生</th>
+					<th>分数</th>
+					<th>班级</th>
+				</tr>
+			</thead>
+			<tbody>
+				<% rows.forEach(function (row) { %>
+					<tr>
+						<td><%= row.id %></td>
+						<td><%= row.username %></td>
+						<td><%= row.student_name %></td>
+						<td><%= row.score %></td>
+						<td><%= row.class_name %></td>
+					</tr>
+				<% }) %>
+			</tbody>
+		</table>
+	<% } %>
+</div>
+<%- include('partials/footer') %>

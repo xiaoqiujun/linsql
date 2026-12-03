@@ -19,3 +19,8 @@ bin-release/
 /dist
 /docs/node_modules
 /docs/doc_build
+
+# Examples
+examples/*/node_modules
+examples/*/dist
+examples/*/.env

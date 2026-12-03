@@ -1,0 +1,5 @@
+<%- include('partials/header', { title: '页面不存在' }) %>
+<h1>页面不存在</h1>
+<p class="lead"><%= typeof message !== 'undefined' ? message : '没有找到对应的页面或数据。' %></p>
+<p><a href="/">← 返回首页</a></p>
+<%- include('partials/footer') %>

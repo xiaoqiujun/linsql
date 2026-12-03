@@ -1,5 +1,16 @@
 # Changelog
 
+[English](./CHANGELOG.en.md) | 简体中文
+
+## 0.2.1
+
+### 文档与示例
+
+- 新增 Express、Fastify、Koa、NestJS 四个框架示例，覆盖教师、学生、班级、课程的完整增删改查
+- 示例页面展示 linsql 链式调用、生成的 SQL、绑定参数与执行结果
+- README 按标准模板重写，补充示例入口与在线文档地址
+- 新增英文版变更日志 `CHANGELOG.en.md`
+
 ## 0.2.0
 
 ### 破坏性变更

@@ -1,6 +1,6 @@
 # Getting Started
 
-linsql wraps common [node-mysql](https://github.com/mysqljs/mysql) operations in TypeScript. It provides a chainable query builder similar to the ThinkPHP query builder.
+linsql wraps common [node-mysql](https://github.com/mysqljs/mysql) operations in TypeScript. It provides a chainable SQL query API with complete type definitions.
 
 ## Requirements
 
@@ -43,7 +43,7 @@ const teachers = await db.name('teacher').where('username', 'Zhang San').select(
 
 ## Upgrading to 0.2.0
 
-Version 0.2.0 contains breaking changes. See [CHANGELOG.md](https://github.com/xiaoqiujun/linsql/blob/main/CHANGELOG.md) for the full list.
+Version 0.2.0 contains breaking changes. See [CHANGELOG.en.md](https://github.com/xiaoqiujun/linsql/blob/main/CHANGELOG.en.md) for the full list.
 
 - Use `linsql.create(config)` to create an independent instance, and call `db.close()` on shutdown.
 - `find()` returns `null` when no row matches.

@@ -1,0 +1,11 @@
+<div class="card">
+	<h2>linsql 操作</h2>
+	<p class="panel-label">链式调用</p>
+	<pre class="code"><%= code %></pre>
+	<% if (typeof preview !== 'undefined' && preview) { %>
+		<p class="panel-label">生成的 SQL</p>
+		<pre class="code"><%= preview.sql %></pre>
+		<p class="panel-label">绑定参数（parse().values）</p>
+		<p class="params"><%= JSON.stringify(preview.values) %></p>
+	<% } %>
+</div>

@@ -1,0 +1,37 @@
+<%- include('partials/header', { title: title }) %>
+<h1><%= mode === 'create' ? '新增' : '编辑' %><%= resource.title %></h1>
+<p class="lead"><%= mode === 'create' ? '填写字段后提交，linsql 使用 insert 写入。' : '修改字段后提交，linsql 使用 where + update 更新。' %></p>
+<% if (errors && errors.length > 0) { %>
+	<div class="errors">
+		<ul>
+			<% errors.forEach(function (error) { %>
+				<li><%= error %></li>
+			<% }) %>
+		</ul>
+	</div>
+<% } %>
+<div class="card">
+	<form class="stacked" method="post" action="<%= action %>">
+		<% resource.fields.forEach(function (field) { %>
+			<% var current = values && values[field.name] != null ? String(values[field.name]) : ''; %>
+			<label>
+				<span><%= field.label %><% if (field.required) { %> <span class="required">*</span><% } %></span>
+				<% if (field.type === 'select') { %>
+					<select name="<%= field.name %>"<% if (field.required) { %> required<% } %>>
+						<option value="">请选择</option>
+						<% (field.options || []).forEach(function (option) { %>
+							<option value="<%= option.value %>"<%= current === option.value ? ' selected' : '' %>><%= option.label %></option>
+						<% }) %>
+					</select>
+				<% } else { %>
+					<input name="<%= field.name %>" type="<%= field.type === 'number' ? 'number' : 'text' %>"<% if (field.type === 'number') { %> step="any"<% } %><% if (field.required) { %> required<% } %> value="<%= current %>">
+				<% } %>
+			</label>
+		<% }) %>
+		<div class="actions">
+			<button type="submit"><%= mode === 'create' ? '提交新增' : '保存修改' %></button>
+			<a class="button secondary" href="/<%= resource.key %>">返回列表</a>
+		</div>
+	</form>
+</div>
+<%- include('partials/footer') %>

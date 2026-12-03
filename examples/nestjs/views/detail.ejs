@@ -1,0 +1,22 @@
+<%- include('partials/header', { title: title }) %>
+<div class="toolbar">
+	<div>
+		<h1><%= resource.title %>详情</h1>
+		<p class="lead">单条查询：<code>where('id', ?).limit(1).find()</code></p>
+	</div>
+	<div class="actions">
+		<a class="button" href="/<%= resource.key %>/<%= id %>/edit">编辑</a>
+		<a class="button secondary" href="/<%= resource.key %>">返回列表</a>
+	</div>
+</div>
+<%- include('partials/sql-panel', { code: code, preview: preview }) %>
+<div class="card">
+	<table>
+		<tbody>
+			<% row.forEach(function (cell) { %>
+				<tr><th style="width: 160px"><%= cell.label %></th><td><%= cell.value %></td></tr>
+			<% }) %>
+		</tbody>
+	</table>
+</div>
+<%- include('partials/footer') %>

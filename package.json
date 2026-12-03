@@ -1,6 +1,6 @@
 {
 	"name": "linsql",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "TypeScript wrapper for common node-mysql operations with a chainable API",
 	"main": "dist/index.js",
 	"module": "dist/index.mjs",
@@ -16,6 +16,7 @@
 	"files": [
 		"dist",
 		"CHANGELOG.md",
+		"CHANGELOG.en.md",
 		"README.zh-CN.md"
 	],
 	"sideEffects": false,

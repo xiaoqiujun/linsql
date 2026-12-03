@@ -1,0 +1,33 @@
+<%- include('partials/header', { title: '分组聚合' }) %>
+<h1>分组聚合</h1>
+<p class="lead">按班级统计学生人数、平均分与最高分：<code>group('a.class_id, b.name')</code>。</p>
+<%- include('partials/sql-panel', { code: code, preview: preview }) %>
+<div class="card">
+	<% if (rows.length === 0) { %>
+		<p class="empty">暂无数据</p>
+	<% } else { %>
+		<table>
+			<thead>
+				<tr>
+					<th>班级 ID</th>
+					<th>班级</th>
+					<th>人数</th>
+					<th>平均分</th>
+					<th>最高分</th>
+				</tr>
+			</thead>
+			<tbody>
+				<% rows.forEach(function (row) { %>
+					<tr>
+						<td><%= row.class_id %></td>
+						<td><%= row.class_name %></td>
+						<td><%= row.total %></td>
+						<td><%= row.avg_score %></td>
+						<td><%= row.max_score %></td>
+					</tr>
+				<% }) %>
+			</tbody>
+		</table>
+	<% } %>
+</div>
+<%- include('partials/footer') %>
